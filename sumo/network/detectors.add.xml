@@ -1,0 +1,19 @@
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_-719481705#1_0" lane="-719481705#1_0" length="70" pos="13.169999999999996"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255019#0_0" lane="712255019#0_0" length="70" pos="36.18"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255019#0_1" lane="712255019#0_1" length="70" pos="36.18"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255019#0_2" lane="712255019#0_2" length="70" pos="36.18"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_1081579823#0_0" lane="1081579823#0_0" length="70" pos="34.10999999999999"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_1081579823#0_1" lane="1081579823#0_1" length="70" pos="34.10999999999999"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_1081579823#0_2" lane="1081579823#0_2" length="70" pos="34.10999999999999"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712200603#1_0" lane="712200603#1_0" length="70" pos="165.9"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_172701952#7_0" lane="172701952#7_0" length="56.8" pos="1.4155343563970746e-15"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712196670#2_0" lane="712196670#2_0" length="70" pos="25.800000000000004"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255020#1_0" lane="712255020#1_0" length="70" pos="107.57"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255020#1_1" lane="712255020#1_1" length="70" pos="107.57"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255020#1_2" lane="712255020#1_2" length="70" pos="107.57"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_38520968#5_0" lane="38520968#5_0" length="70" pos="7.270000000000005"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255015#0_0" lane="712255015#0_0" length="70" pos="104.61000000000001"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255015#0_1" lane="712255015#0_1" length="70" pos="104.61000000000001"/>
+    <laneAreaDetector file="/dev/null" freq="3600" friendlyPos="x" id="e2det_712255015#0_2" lane="712255015#0_2" length="70" pos="104.61000000000001"/>
+</additional>

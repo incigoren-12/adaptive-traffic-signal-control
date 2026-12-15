@@ -1,0 +1,30 @@
+# Junctions, signal plans and detectors of the simulated corridor:
+# Bagdat Caddesi (Kadikoy, Istanbul), one-way, 3 lanes. Map data: OpenStreetMap.
+# After a change here run:  bash sumo/network/build_net.sh
+
+main_street: Bağdat Caddesi
+
+# Listed in driving direction. The key (J1..J4) is the tls_id used in Kafka messages;
+# sumo_tls is the traffic light ID inside network.net.xml.
+junctions:
+  J1: {sumo_tls: "455860508", side_street: Ethem Efendi Caddesi}
+  J2: {sumo_tls: "2434635741", side_street: Caddebostan İskele Sokağı}
+  J3: {sumo_tls: "455860502", side_street: Ömerpaşa Sokağı}
+  J4: {sumo_tls: "2435301488", side_street: Tütüncü Mehmet Efendi Caddesi}
+
+# Same in every plan, so a plan change only moves green time
+yellow_s: 3
+all_red_s: 2
+
+# Green seconds per cycle. Cycle = main_green + side_green + 2 * (yellow_s + all_red_s)
+default_plan: fixed
+plans:
+  fixed: {main_green: 45, side_green: 35}    # 90 s cycle, reference for the comparison
+  low: {main_green: 28, side_green: 22}      # 60 s cycle
+  medium: {main_green: 52, side_green: 28}   # 90 s cycle
+  high: {main_green: 82, side_green: 28}     # 120 s cycle, longest green for the main street
+
+# Lane area detectors (E2), one per lane entering a junction; ID = id_prefix + lane ID
+detectors:
+  id_prefix: e2det_
+  length_m: 70
