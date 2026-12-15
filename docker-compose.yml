@@ -4,7 +4,6 @@
 # Images are pinned as tag@sha256 (see docs/VERSIONS.md) so every machine runs the same bits.
 #
 # Services under the "pending" profile do not exist yet and are skipped by a plain `up`:
-#   spark            -> I2 (services/spark_streaming)
 #   decision_service -> A4 (services/decision_service)
 #   sumo_runner      -> A3 (services/sumo_runner)
 # Each work package removes its "profiles" line once its code is in.
@@ -115,7 +114,6 @@ services:
     networks: [traffic-net]
 
   spark:
-    profiles: [pending]  # I2
     image: apache/spark:4.0.2-scala2.13-java17-python3-ubuntu@sha256:87e5d6062e955a045b68376bbf97487d5057ecd8f4f896fb0590339981645de3
     depends_on:
       kafka-init:
@@ -126,6 +124,12 @@ services:
       - /opt/spark/bin/spark-submit
       - --driver-memory
       - ${SPARK_DRIVER_MEMORY}
+      # Few partitions: the default 200 shuffle tasks would slow every batch down
+      - --conf
+      - spark.sql.shuffle.partitions=${TOPIC_PARTITIONS}
+      # Connector jars are downloaded once and kept in the spark-ivy volume
+      - --conf
+      - spark.jars.ivy=/opt/ivy
       - --packages
       - org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.2
       - /opt/app/job.py
@@ -133,7 +137,14 @@ services:
       - ./services/spark_streaming:/opt/app:ro
       - ./results:/opt/results
       - spark-checkpoints:/opt/checkpoints
-      - spark-ivy:/root/.ivy2
+      - spark-ivy:/opt/ivy
+    healthcheck:
+      # Healthy = the job wrote a throughput line within the last minute
+      test: ["CMD-SHELL", "find $$SPARK_PROGRESS_FILE -mmin -1 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
     networks: [traffic-net]
 
   decision_service:
