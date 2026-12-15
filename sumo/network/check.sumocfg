@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Network without traffic, to look at it:  .venv/bin/sumo-gui -c sumo/network/check.sumocfg -->
+<configuration>
+    <input>
+        <net-file value="network.net.xml"/>
+        <additional-files value="tls_programs.add.xml,detectors.add.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+    </time>
+    <gui_only>
+        <!-- Milliseconds per simulated second, slow enough to watch the lights -->
+        <delay value="100"/>
+    </gui_only>
+</configuration>
