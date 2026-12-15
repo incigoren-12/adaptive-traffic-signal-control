@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- To watch it:  .venv/bin/sumo-gui -c sumo/scenarios/normal/normal.sumocfg -->
+<configuration>
+    <input>
+        <net-file value="../../network/network.net.xml"/>
+        <route-files value="normal.rou.xml"/>
+        <additional-files value="../../network/tls_programs.add.xml,../../network/detectors.add.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+    </time>
+    <output>
+        <tripinfo-output value="output/tripinfo.xml"/>
+        <!-- Vehicles still driving at the end count too, otherwise the worst queues go missing -->
+        <tripinfo-output.write-unfinished value="true"/>
+    </output>
+    <gui_only>
+        <delay value="100"/>
+    </gui_only>
+</configuration>

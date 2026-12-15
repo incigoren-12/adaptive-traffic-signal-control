@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- S3 lane closure: same demand as normal; lane_closure.add.xml closes two of three lanes before J3 (900-2100 s).
+     period="exp(x)": Poisson arrivals, x vehicles per second on average. The SUMO seed
+     decides the exact moments: same seed, same traffic. -->
+<routes>
+    <vType id="car" vClass="passenger"/>
+
+    <!-- Bagdat Caddesi: straight on, then the ones that turn off at J1, J3 and J4 -->
+    <flow id="main" type="car" from="712255014#0" to="680549716#2" begin="0" end="3600" period="exp(0.32)" departLane="best" departSpeed="max"/>
+    <flow id="main_to_J1_side" type="car" from="712255014#0" to="-712200603#2" begin="0" end="3600" period="exp(0.03)" departLane="best" departSpeed="max"/>
+    <flow id="main_to_J3_side" type="car" from="712255014#0" to="719481705#2" begin="0" end="3600" period="exp(0.03)" departLane="best" departSpeed="max"/>
+    <flow id="main_to_J4_side" type="car" from="712255014#0" to="-712196670#1" begin="0" end="3600" period="exp(0.04)" departLane="best" departSpeed="max"/>
+    <!-- Side streets joining Bagdat Caddesi -->
+    <flow id="J1_side" type="car" from="712200603#1" to="680549716#2" begin="0" end="3600" period="exp(0.06)" departLane="best" departSpeed="max"/>
+    <flow id="J2_side" type="car" from="38520968#4" to="680549716#2" begin="0" end="3600" period="exp(0.04)" departLane="best" departSpeed="max"/>
+    <flow id="J3_side" type="car" from="-719481705#2" to="680549716#2" begin="0" end="3600" period="exp(0.06)" departLane="best" departSpeed="max"/>
+    <flow id="J4_side_north" type="car" from="712196670#1" to="680549716#2" begin="0" end="3600" period="exp(0.05)" departLane="best" departSpeed="max"/>
+    <flow id="J4_side_south" type="car" from="172701952#5" to="680549716#2" begin="0" end="3600" period="exp(0.03)" departLane="best" departSpeed="max"/>
+    <!-- Side streets crossing it -->
+    <flow id="J1_cross" type="car" from="712200603#1" to="172701951#2" begin="0" end="3600" period="exp(0.03)" departLane="best" departSpeed="max"/>
+    <flow id="J4_cross" type="car" from="172701952#5" to="-712196670#1" begin="0" end="3600" period="exp(0.04)" departLane="best" departSpeed="max"/>
+</routes>
