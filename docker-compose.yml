@@ -102,14 +102,17 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
-      # Read by the datasource file in I4
+      # Pinned plugin; downloaded on first start, then kept in the grafana-data volume
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource@4.23.5
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/traffic.json
+      # Read by grafana/provisioning/datasources/clickhouse.yaml
       CLICKHOUSE_DB: ${CLICKHOUSE_DB}
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
     ports:
       - "${GRAFANA_PORT}:3000"
     volumes:
-      # Datasource and dashboard files (I4)
+      # Datasource and dashboard files, loaded on every start
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
     healthcheck:
@@ -117,7 +120,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 20s
+      start_period: 60s
     networks: [traffic-net]
 
   spark:
