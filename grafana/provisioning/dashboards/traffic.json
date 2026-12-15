@@ -136,7 +136,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Anlık bekleme (sn)",
+      "title": "Anlık toplam bekleme (sn)",
       "description": "Kavşağa giren şeritlerdeki araçların toplam bekleme süresi.",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
@@ -454,8 +454,8 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Bekleme süresi (sn)",
-      "description": "Dikey çizgiler uygulanan plan değişiklikleridir.",
+      "title": "Toplam bekleme süresi (sn)",
+      "description": "Kavşağa giren şeritlerdeki araçların bekleme sürelerinin toplamı (araç başına ortalama değil). Dikey çizgiler uygulanan plan değişiklikleridir.",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "clickhouse"
