@@ -1,0 +1,3 @@
+# Same versions as the project's requirements.lock
+confluent-kafka==2.6.1
+PyYAML==6.0.2

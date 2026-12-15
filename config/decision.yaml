@@ -1,0 +1,18 @@
+# decision_service: density level -> signal plan. Restart decision_service after a change.
+# The level comes from one 30 s window metric of traffic.metrics.
+metric: avg_occupancy
+
+# corridor: all junctions get the same plan, decided by the busiest one (keeps the green wave)
+# junction: each junction decides alone
+scope: corridor
+
+# Ascending. A level starts at "from" (the first one has none).
+levels:
+  - {plan: low}
+  - {plan: medium, from: 0.18}
+  - {plan: high, from: 0.30}
+
+# Going down needs value < from - hysteresis, so the plan does not flip back and forth
+hysteresis: 0.05
+# After a change the plan is kept at least this long (simulated seconds)
+min_hold_s: 240

@@ -2,10 +2,6 @@
 #   cp .env.example .env
 #   docker compose up -d
 # Images are pinned as tag@sha256 (see docs/VERSIONS.md) so every machine runs the same bits.
-#
-# Services under the "pending" profile do not exist yet and are skipped by a plain `up`:
-#   decision_service -> A4 (services/decision_service)
-# Each work package removes its "profiles" line once its code is in.
 
 name: ${COMPOSE_PROJECT_NAME:-traffic}
 
@@ -153,8 +149,8 @@ services:
       start_period: 180s
     networks: [traffic-net]
 
+  # metrics -> plan changes; thresholds in config/decision.yaml (restart it after a change)
   decision_service:
-    profiles: [pending]  # A4
     build: ./services/decision_service
     depends_on:
       kafka-init:
