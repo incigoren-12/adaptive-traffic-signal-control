@@ -1,8 +1,28 @@
 # Sürümler
 
+## Araçlar
+
+Ekipteki herkesin bilgisayarında aynı sürümler kurulu olmalı.
+
+| Araç | Sürüm | Kontrol komutu |
+|---|---|---|
+| Docker Desktop | 4.99.0 (245822) | `docker version --format "{{.Server.Platform.Name}}"` |
+| Git | 2.55.0 | `git --version` |
+| SUMO | 1.28.0 | `sumo --version` |
+| Python | 3.12.10 | `python --version` |
+
+Docker Desktop ayarları: otomatik güncelleme kapalı; 8 GB bellek ve 4 CPU (WSL 2 kullanıldığı için `%UserProfile%\.wslconfig` dosyasında `memory=8GB`, `processors=4`).
+
 ## Docker imajları
 
 `docker images --digests` çıktısı (2026-12-11). Ekipteki herkesin çıktısındaki DIGEST sütunu birebir aynı olmalı.
+
+`python:3.12-slim` etiketi zamanla yeni sürüme taşınıyor; aynı imajı almak için digest ile indirin:
+
+```
+docker pull python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+docker tag python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 python:3.12-slim
+```
 
 ```
 REPOSITORY                     TAG                                     DIGEST                                                                    IMAGE ID       CREATED         SIZE
