@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Closes two of the three lanes of Bagdat Caddesi just before J3 between 900 s and 2100 s.
+     The right lane stays open because it also serves the turn into Omerpasa Sokagi. -->
+<!-- edges: vehicles are told about the closure when they enter one of these -->
+<additional>
+    <rerouter id="closure_J3" edges="712255017#0 712255019#0">
+        <interval begin="900" end="2100">
+            <closingLaneReroute id="712255019#0_2" disallow="all"/>
+            <closingLaneReroute id="712255019#0_1" disallow="all"/>
+        </interval>
+    </rerouter>
+</additional>
