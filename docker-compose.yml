@@ -1,0 +1,172 @@
+# Adaptive traffic signal control: whole stack.
+#   cp .env.example .env
+#   docker compose up -d
+# Images are pinned as tag@sha256 (see docs/VERSIONS.md) so every machine runs the same bits.
+#
+# Services under the "pending" profile do not exist yet and are skipped by a plain `up`:
+#   spark            -> I2 (services/spark_streaming)
+#   decision_service -> A4 (services/decision_service)
+#   sumo_runner      -> A3 (services/sumo_runner)
+# Each work package removes its "profiles" line once its code is in.
+
+name: ${COMPOSE_PROJECT_NAME:-traffic}
+
+x-kafka-image: &kafka-image apache/kafka:4.1.1@sha256:0bc1bb2478f45b6cea78864df86acdc11e8df2c5172477819a4d12942cbe5d40
+
+services:
+  kafka:
+    image: *kafka-image
+    hostname: kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # INTERNAL: other containers (kafka:9092); EXTERNAL: your computer (localhost:29092)
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:${KAFKA_HOST_PORT}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      # Single node: every internal topic has one copy
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topics are created only by kafka-init, never by a typo in a producer
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    ports:
+      - "${KAFKA_HOST_PORT}:29092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    networks: [traffic-net]
+
+  # Short-lived: creates the four topics, then exits 0. Others wait for it.
+  kafka-init:
+    image: *kafka-image
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "/scripts/create_topics.sh"]
+    env_file: .env
+    volumes:
+      - ./scripts:/scripts:ro
+    restart: "no"
+    networks: [traffic-net]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "${CLICKHOUSE_HTTP_PORT}:8123"
+      - "${CLICKHOUSE_NATIVE_PORT}:9000"
+    volumes:
+      # *.sql files here run automatically on first start (I3)
+      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8123/ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [traffic-net]
+
+  grafana:
+    image: grafana/grafana:12.2.0@sha256:74144189b38447facf737dfd0f3906e42e0776212bf575dc3334c3609183adf7
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      # Read by the datasource file in I4
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    volumes:
+      # Datasource and dashboard files (I4)
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [traffic-net]
+
+  spark:
+    profiles: [pending]  # I2
+    image: apache/spark:4.0.2-scala2.13-java17-python3-ubuntu@sha256:87e5d6062e955a045b68376bbf97487d5057ecd8f4f896fb0590339981645de3
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    user: root
+    env_file: .env
+    command:
+      - /opt/spark/bin/spark-submit
+      - --driver-memory
+      - ${SPARK_DRIVER_MEMORY}
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.2
+      - /opt/app/job.py
+    volumes:
+      - ./services/spark_streaming:/opt/app:ro
+      - ./results:/opt/results
+      - spark-checkpoints:/opt/checkpoints
+      - spark-ivy:/root/.ivy2
+    networks: [traffic-net]
+
+  decision_service:
+    profiles: [pending]  # A4
+    build: ./services/decision_service
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    env_file: .env
+    volumes:
+      - ./config:/app/config:ro
+    networks: [traffic-net]
+
+  sumo_runner:
+    profiles: [pending]  # A3
+    build: ./services/sumo_runner
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    env_file: .env
+    volumes:
+      - ./sumo:/app/sumo:ro
+      - ./config:/app/config:ro
+      - ./results:/app/results
+    networks: [traffic-net]
+
+networks:
+  traffic-net:
+    name: traffic-net
+
+volumes:
+  kafka-data:
+  clickhouse-data:
+  grafana-data:
+  spark-checkpoints:
+  spark-ivy:
