@@ -68,12 +68,19 @@ services:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+      # Read by clickhouse/config.d/project.xml
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP}
+      TOPIC_RAW: ${TOPIC_RAW}
+      TOPIC_METRICS: ${TOPIC_METRICS}
+      TOPIC_CONTROL: ${TOPIC_CONTROL}
+      TOPIC_EVENTS: ${TOPIC_EVENTS}
     ports:
       - "${CLICKHOUSE_HTTP_PORT}:8123"
       - "${CLICKHOUSE_NATIVE_PORT}:9000"
     volumes:
-      # *.sql files here run automatically on first start (I3)
+      # *.sql files here run automatically on first start
       - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
+      - ./clickhouse/config.d/project.xml:/etc/clickhouse-server/config.d/project.xml:ro
       - clickhouse-data:/var/lib/clickhouse
     ulimits:
       nofile:

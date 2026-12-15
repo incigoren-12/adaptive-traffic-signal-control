@@ -1,0 +1,14 @@
+<!-- Project settings. Values come from .env through environment variables. -->
+<clickhouse>
+    <!-- init/*.sql creates its tables here, and clients connect here by default -->
+    <default_database from_env="CLICKHOUSE_DB"/>
+
+    <!-- Used in init/01_schema.sql, e.g. '{topic_raw}' -->
+    <macros>
+        <kafka_bootstrap from_env="KAFKA_BOOTSTRAP"/>
+        <topic_raw from_env="TOPIC_RAW"/>
+        <topic_metrics from_env="TOPIC_METRICS"/>
+        <topic_control from_env="TOPIC_CONTROL"/>
+        <topic_events from_env="TOPIC_EVENTS"/>
+    </macros>
+</clickhouse>
