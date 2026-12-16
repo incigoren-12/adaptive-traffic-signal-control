@@ -149,7 +149,7 @@ services:
       start_period: 180s
     networks: [traffic-net]
 
-  # metrics -> plan changes; thresholds in config/decision.yaml (restart it after a change)
+  # metrics -> plan changes; thresholds in config/thresholds.yaml (restart it after a change)
   decision_service:
     build: ./services/decision_service
     depends_on:

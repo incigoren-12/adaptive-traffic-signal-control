@@ -1,0 +1,25 @@
+# decision_service: density level -> signal plan. Restart decision_service after a change.
+#
+# Thresholds are measured, not guessed: S1 normal, fixed plan, seeds 1-3, 30 s windows
+# after the 300 s warm-up, all junctions. medium_up = 60th percentile, high_up = 85th.
+# To measure them again:  .venv/bin/python services/decision_service/calibrate.py
+#
+# A level is reached when ANY metric is at or above its threshold
+# (queue = avg_queue in vehicles, occupancy = avg_occupancy 0..1).
+medium_up: {queue: 8.0, occupancy: 0.22}
+high_up: {queue: 15.1, occupancy: 0.31}
+
+# Hysteresis: going down needs EVERY metric below down_ratio x the up threshold
+down_ratio: 0.8
+# The new level must be seen in this many windows in a row
+consecutive_windows: 3
+# At least this long between two plan changes (simulated seconds)
+min_control_interval_s: 120
+
+# corridor: the busiest junction decides and every junction gets the same plan
+#           (equal cycles keep the green wave of the street)
+# junction: each junction decides on its own values
+scope: corridor
+
+# Plan of config/network.yaml for each level
+plans: {low: low, medium: medium, high: high}
