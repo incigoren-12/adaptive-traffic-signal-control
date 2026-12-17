@@ -546,7 +546,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "WITH if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AS selected\nSELECT time, tls_id, plan\nFROM\n(\n    SELECT produced_at AS time, tls_id, toNullable(toString(active_plan)) AS plan\n    FROM raw WHERE run_id = selected\n    UNION ALL\n    -- One empty row per junction 1 s after its last measurement, so the bar stops where the run ended\n    SELECT max(produced_at) + INTERVAL 1 SECOND AS time, tls_id, CAST(NULL AS Nullable(String)) AS plan\n    FROM raw WHERE run_id = selected GROUP BY tls_id\n)\nWHERE $__timeFilter(time)\nORDER BY time, tls_id",
+          "rawSql": "WITH if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AS selected\nSELECT time, tls_id, plan\nFROM\n(\n    SELECT produced_at AS time, tls_id, toString(active_plan) AS plan\n    FROM raw WHERE run_id = selected\n    UNION ALL\n    -- One 'end' row per junction 1 s after its last measurement; 'end' is drawn transparent, so the bar stops where the run ended\n    SELECT max(produced_at) + INTERVAL 1 SECOND AS time, tls_id, 'end' AS plan\n    FROM raw WHERE run_id = selected GROUP BY tls_id\n)\nWHERE $__timeFilter(time)\nORDER BY time, tls_id",
           "refId": "A"
         }
       ],
@@ -575,15 +575,10 @@
                   "text": "YÜKSEK",
                   "color": "#CF4A3C",
                   "index": 3
-                }
-              }
-            },
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
+                },
+                "end": {
                   "text": "",
+                  "color": "transparent",
                   "index": 4
                 }
               }
