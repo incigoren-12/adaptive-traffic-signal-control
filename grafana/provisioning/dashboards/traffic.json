@@ -526,7 +526,7 @@
       "id": 8,
       "type": "state-timeline",
       "title": "Işık planı zaman çizelgesi",
-      "description": "Hangi kavşakta hangi plan ne zaman çalıştı.",
+      "description": "Hangi kavşakta hangi plan ne zaman çalıştı. Çubuk, koşunun son ölçümünde biter.",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "clickhouse"
@@ -546,7 +546,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT produced_at AS time, tls_id, active_plan AS plan\nFROM raw\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AND $__timeFilter(produced_at)\nORDER BY time",
+          "rawSql": "WITH if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AS selected\nSELECT time, tls_id, plan\nFROM\n(\n    SELECT produced_at AS time, tls_id, toNullable(toString(active_plan)) AS plan\n    FROM raw WHERE run_id = selected\n    UNION ALL\n    -- One empty row per junction 1 s after its last measurement, so the bar stops where the run ended\n    SELECT max(produced_at) + INTERVAL 1 SECOND AS time, tls_id, CAST(NULL AS Nullable(String)) AS plan\n    FROM raw WHERE run_id = selected GROUP BY tls_id\n)\nWHERE $__timeFilter(time)\nORDER BY time, tls_id",
           "refId": "A"
         }
       ],
@@ -594,7 +594,8 @@
           "noValue": "Veri yok",
           "custom": {
             "fillOpacity": 85,
-            "lineWidth": 0
+            "lineWidth": 0,
+            "spanNulls": false
           }
         },
         "overrides": [
