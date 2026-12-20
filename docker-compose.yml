@@ -5,7 +5,6 @@
 #
 # Services under the "pending" profile do not exist yet and are skipped by a plain `up`:
 #   decision_service -> A4 (services/decision_service)
-#   sumo_runner      -> A3 (services/sumo_runner)
 # Each work package removes its "profiles" line once its code is in.
 
 name: ${COMPOSE_PROJECT_NAME:-traffic}
@@ -165,8 +164,9 @@ services:
       - ./config:/app/config:ro
     networks: [traffic-net]
 
+  # One simulation run (SCENARIO, MODE, SEED, RUN_ID from .env), then exits.
+  # Another run:  docker compose run --rm -e SCENARIO=surge -e RUN_ID=surge_adaptive_s1 sumo_runner
   sumo_runner:
-    profiles: [pending]  # A3
     build: ./services/sumo_runner
     depends_on:
       kafka-init:
@@ -176,6 +176,7 @@ services:
       - ./sumo:/app/sumo:ro
       - ./config:/app/config:ro
       - ./results:/app/results
+    restart: "no"
     networks: [traffic-net]
 
 networks:
