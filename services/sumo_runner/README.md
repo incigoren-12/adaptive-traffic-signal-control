@@ -35,6 +35,12 @@ Kendi bilgisayarında, sumo-gui ile izleyerek (Kafka Docker'da açık olmalı):
 
 Çıktılar `results/<RUN_ID>/` klasörüne yazılır: `tripinfo.xml` (SUMO) ve `run.json` (koşunun özeti).
 
+Koşu şu durumlarda başlamaz, çünkü verisi başka bir koşununkiyle karışırdı:
+- **`results/<RUN_ID>/run.json` zaten var:** Bu adla bitmiş bir koşu var. Başka bir `RUN_ID` kullan ya da klasörü ve ClickHouse'taki satırlarını sil. `experiments/run_all.sh` ikisini de kendisi yapar.
+- **`SIM_SPEED` 0 ya da `.env`'dekinden farklı:** Spark olay zamanını `.env`'deki `SIM_SPEED` ile hesaplar. Farklı bir hızla gelen veriyi geç gelmiş sayıp atar. Hızı değiştirmek için `.env`'i değiştir ve konteynerleri yeniden oluştur (`docker compose up -d --force-recreate`). `0` (olabildiğince hızlı) yalnızca Kafka'sız çalıştırmalar, örneğin testler içindir.
+
+Komutlar her başlangıçta yeni bir Kafka tüketici grubuyla, yalnızca koşu başladıktan sonra gönderilenler okunur. Aynı adla yapılan önceki bir denemenin komutları uygulanmaz.
+
 ## Test
 
 Kafka gerekmez:

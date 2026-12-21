@@ -93,6 +93,12 @@ class Decider:
         busiest = {field: max(g[field] for g in group) for field in METRICS.values()}
         return self.decide((run, "corridor"), group, {**group[0], **busiest}, now_ms)
 
+    def busiest(self, group):
+        """Junction closest to (or furthest above) its thresholds, on any metric: the one that
+        set the corridor's level, whether queue or occupancy triggered it."""
+        up = self.up[1]
+        return max(group, key=lambda g: max(g[METRICS[n]] / up[n] for n in up))
+
     def decide(self, key, group, values, now_ms):
         first = group[0]
         st = self.state.setdefault(key, {
@@ -124,7 +130,7 @@ class Decider:
         old_plan, plan = st["plan"], self.plan_of[LEVELS[level]]
         st.update(level=level, plan=plan, changed_at=first["window_end"], candidate=None, streak=0)
         shown = ", ".join(f"{n}={values[METRICS[n]]:.2f}" for n in self.up[1])
-        where = f" (busiest {max(group, key=lambda g: g['avg_occupancy'])['tls_id']})" if len(group) > 1 else ""
+        where = f" (busiest {self.busiest(group)['tls_id']})" if len(group) > 1 else ""
         reason = f"{LEVELS[level].upper()} x{self.windows_needed}: {shown}{where}: {old_plan} -> {plan}"
         return [{"run_id": g["run_id"], "tls_id": g["tls_id"], "new_plan": plan, "reason": reason,
                  "source_produced_at_ms": int(max(x["max_produced_at_ms"] for x in group)),

@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import time
+import uuid
 from pathlib import Path
 
 import traci
@@ -102,7 +103,11 @@ class Junction:
             return None
         cmd, self.pending = self.pending, None
         self.set_plan(cmd["new_plan"])
-        traci.trafficlight.setPhase(self.sumo_tls, phase)  # restart this phase with the new length
+        # Restart this phase with the new plan's length. It has already been shown for one step,
+        # so that step is taken off, otherwise the phase would last one step longer.
+        traci.trafficlight.setPhase(self.sumo_tls, phase)
+        length = traci.trafficlight.getPhaseDuration(self.sumo_tls)
+        traci.trafficlight.setPhaseDuration(self.sumo_tls, length - traci.simulation.getDeltaT())
         return cmd
 
 
@@ -168,6 +173,13 @@ class Runner:
             junction.pending = msg  # a newer command replaces one that has not been applied yet
 
     def run(self):
+        try:
+            return self._run()
+        finally:
+            if traci.isLoaded():
+                traci.close()  # SUMO writes tripinfo.xml now; also after an error
+
+    def _run(self):
         start_ms = now_ms()
         start_clock = time.monotonic()
         while traci.simulation.getTime() < self.end:
@@ -235,9 +247,13 @@ def kafka_io(bootstrap, run_id, control_topic, listen):
     if not listen:
         return publish, lambda: [], producer, None
 
+    # A new group for every start: with offset "latest" only commands sent after this start are
+    # read. A fixed group per run_id would continue from the offset an earlier attempt of the same
+    # run left behind and could apply that attempt's commands.
     assigned = []
-    consumer = Consumer({"bootstrap.servers": bootstrap, "group.id": f"sumo_runner_{run_id}",
-                         "auto.offset.reset": "latest", "enable.auto.commit": True})
+    consumer = Consumer({"bootstrap.servers": bootstrap,
+                         "group.id": f"sumo_runner_{run_id}_{uuid.uuid4().hex[:8]}",
+                         "auto.offset.reset": "latest", "enable.auto.commit": False})
     consumer.subscribe([control_topic], on_assign=lambda c, parts: assigned.extend(parts))
     deadline = time.monotonic() + 30
     while not assigned:
@@ -259,6 +275,21 @@ def kafka_io(bootstrap, run_id, control_topic, listen):
     return publish, poll, producer, consumer
 
 
+def check_run(run_id, sim_speed, spark_sim_speed):
+    """Refuses a run that would mix its data with another one in Kafka, Spark or ClickHouse."""
+    if (ROOT / "results" / run_id / "run.json").exists():
+        raise SystemExit(
+            f"results/{run_id}/ already holds a finished run. Use another RUN_ID, or delete the "
+            f"folder and the run's rows in ClickHouse (experiments/run_all.sh does both).")
+    if sim_speed <= 0:
+        raise SystemExit("SIM_SPEED must be above 0 with Kafka: Spark turns sim_time into event time "
+                         "with it. 0 (as fast as possible) is only for runs without Kafka, e.g. tests.")
+    if spark_sim_speed is not None and float(spark_sim_speed) != sim_speed:
+        raise SystemExit(f"--sim-speed {sim_speed} differs from SIM_SPEED={spark_sim_speed} in .env, "
+                         f"which Spark uses; Spark would drop the data as late. Change .env instead "
+                         f"and recreate the containers.")
+
+
 def main():
     env = os.environ.get
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -276,6 +307,7 @@ def main():
         if getattr(a, name) is None:
             raise SystemExit(f"--{name.replace('_', '-')} or its .env value is missing")
     run_id = a.run_id or f"{a.scenario}_{a.mode}_s{a.seed}"
+    check_run(run_id, a.sim_speed, env("SIM_SPEED"))
     topics = {"raw": env("TOPIC_RAW", "traffic.raw"), "control": env("TOPIC_CONTROL", "traffic.control"),
               "events": env("TOPIC_EVENTS", "traffic.events")}
 
