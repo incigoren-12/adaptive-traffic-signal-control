@@ -1,6 +1,6 @@
-# Rapor bölümleri: problem, konum, veri ve senaryolar, eşik mantığı
+# Rapor bölümleri: problem, konum, veri ve senaryolar, eşik mantığı, sonuçlar
 
-Bu dosya raporun ilk dört bölümünün taslağıdır. Sonuç tabloları 18 deney koşusu bittikten sonra eklenecek (bkz. "Eklenecekler").
+Bu dosya raporun problem, konum, veri ve senaryolar, eşik mantığı ve sonuçlar bölümlerinin taslağıdır.
 
 ## 1. Problem
 
@@ -156,7 +156,7 @@ Notlar:
 
 Önce her kavşağın kendi ölçümüne göre karar verdiği `scope: junction` denendi. Kavşaklar farklı döngü süreleri seçince ardışık ışıklar arasındaki uyum bozuldu. Ayrıca bu yöntem, Kafka ve Spark'ın getirdiği gecikmeye karşı çok hassas çıktı. Koridor kararında eşikler yine tek bir kavşağın ne zaman yoğun sayılacağını tanımlar; caddedeki herhangi bir kavşak yoğunsa bütün caddeye o plan verilir.
 
-Kafka kullanılmadan, aynı karar kodu ve aynı pencerelerle yapılan ön karşılaştırma (araç başına ortalama bekleme, 3 seed ortalaması, sn):
+Kafka kullanılmadan, aynı karar kodu ve aynı pencerelerle yapılan ön karşılaştırma (araç başına `waitingTime + departDelay`, bütün araçlar, 3 seed ortalaması, sn). Bu tablo yalnızca yöntem seçimi için yapıldı; ölçüt tanımı Bölüm 5'teki tablolardan farklıdır:
 
 | Senaryo | fixed | junction | corridor | junction, 50 sn gecikme | corridor, 50 sn gecikme |
 |---|---|---|---|---|---|
@@ -166,10 +166,76 @@ Kafka kullanılmadan, aynı karar kodu ve aynı pencerelerle yapılan ön karş�
 
 "50 sn gecikme", komutun SUMO'ya 50 simülasyon saniyesi geç ulaştığı durumdur; `SIM_SPEED=10` ile Docker'da ölçülen yaklaşık 5 sn'lik gerçek gecikmeye karşılık gelir. Gecikme altında `junction` yöntemi surge'de sabit plandan bile kötüleşirken `corridor` neredeyse hiç etkilenmedi. Bu yüzden `corridor` seçildi.
 
-## Eklenecekler
+## 5. Sonuçlar
 
-18 koşu bittikten sonra:
-- Senaryo ve mod başına sonuç tablosu: `experiments/analyze.py`'nin ürettiği `results/tables.md` ve `results/figures/` (3 seed ortalaması ± standart sapma, iyileşme %).
-- Uygulanan plan değişikliklerinin sayısı ve uçtan uca gecikme (ClickHouse `latency` görünümü).
-- S3 sabit planda koşu başına yaklaşık 3 aracın SUMO tarafından ışınlandığı (teleport) notu.
-- **Risk notu:** Gecikme, simülasyon saniyesi cinsinden `gerçek gecikme × SIM_SPEED` kadardır. Ön denemede surge seed 1, 80 sn gecikmede tıkandı. Daha yavaş bir bilgisayarda `SIM_SPEED` düşürülmelidir.
+Sonuçlar 18 koşudan (3 senaryo × 2 mod × 3 seed) gelir. Bütün koşular aynı bilgisayarda, Docker üzerinde, Kafka ve Spark ile uçtan uca, `SIM_SPEED=10` ile yapıldı. Tablolar `experiments/analyze.py` ile üretildi (`results/tables.md`, `results/summary.csv`); grafikler `results/figures/` klasöründedir. Değerler 3 seed'in ortalaması ± standart sapmasıdır. İlk 300 sn ısınma süresi çıkarılmıştır. İyileşme pozitifse adaptif mod daha iyidir.
+
+Her koşu kavşak başına 3600, toplam 14 400 ölçüm gönderdi ve 18 koşunun hepsinde ClickHouse'a 14 400 ölçüm ulaştı; veri kaybı olmadı. Adaptif koşularda gelen bütün komutlar uygulandı, yok sayılan komut olmadı.
+
+### 5.1 Trafik metrikleri
+
+**Araç başına bekleme süresi (sn)**
+
+| Senaryo | Sabit | Adaptif | İyileşme |
+|---|---|---|---|
+| Normal | 47,7 ± 1,6 | 30,4 ± 0,6 | %36,2 |
+| Ani yoğunluk | 104,9 ± 17,3 | 55,8 ± 29,5 | %46,8 |
+| Şerit kapanması | 94,4 ± 3,4 | 68,5 ± 3,1 | %27,4 |
+
+**Diğer metrikler (sabit → adaptif)**
+
+| Metrik | Normal | Ani yoğunluk | Şerit kapanması |
+|---|---|---|---|
+| Seyahat süresi (sn) | 162,8 → 139,4 (%14,4) | 256,3 → 178,6 (%30,3) | 242,1 → 195,8 (%19,1) |
+| Duruş sayısı (araç başına) | 1,74 → 1,41 (%19,0) | 3,50 → 1,81 (%48,3) | 3,31 → 2,35 (%29,1) |
+| Ortalama hız (m/sn) | 7,99 → 8,83 (%10,6) | 6,26 → 8,08 (%29,1) | 6,45 → 7,48 (%16,1) |
+| Ortalama kuyruk (araç) | 8,4 → 5,9 (%28,9) | 12,1 → 7,9 (%34,5) | 10,9 → 7,9 (%27,4) |
+| Ağa giriş gecikmesi (sn) | 0,5 → 0,5 | 39,9 → 0,7 (%98,2) | 29,3 → 30,5 (−%4,1) |
+| Tamamlanan araç | 2438 → 2444 (%0,3) | 2704 → 2816 (%4,2) | 2432 → 2407 (−%1,0) |
+| Bitmeyen yolculuk (araç) | 108 → 99 | 212 → 99 | 114 → 116 |
+
+**Yorum:**
+- **Normal trafikte** adaptif mod bekleme süresini üçte bir oranında azalttı. Sabit plan ana caddeye 45 sn yeşil veriyor. Koşu orta seviyede başladığı ve en yoğun kavşağın ölçümleri düşük seviyeye inme eşiğinin (histerezis) altına hiç inmediği için sistem ilk pencerelerde ana caddeye 52 sn veren `medium` planına geçti ve koşu boyunca orada kaldı. Aynı 90 sn'lik döngüde yeşilin ana caddeye kaydırılması tek başına bu kazancı sağladı. Toplam taşınan araç sayısı değişmedi; kazanç, aynı araçların daha az beklemesinden geliyor.
+- **Ani yoğunlukta** en büyük kazanç görüldü. Sabit planda ana caddedeki kuyruk caddenin girişine kadar uzandı ve araçlar ağa ortalama 40 sn geç girebildi. Adaptif mod yoğunluk sırasında `high` planına (ana caddeye 82 sn yeşil) geçerek bu gecikmeyi neredeyse sıfırladı, 112 araç daha fazla yolculuğunu tamamladı.
+- **Şerit kapanmasında** bekleme, kuyruk ve duruş sayısı belirgin şekilde azaldı, ama tamamlanan araç sayısı ve ağa giriş gecikmesi değişmedi. Bu senaryoda darboğaz sinyal değil, J3 öncesinde tek şeride inen yoldur. Işık süresi bu kapasiteyi artıramaz; yalnızca kuyruğun kavşaklarda nasıl dağıldığını iyileştirir.
+
+### 5.2 Seed'ler arasındaki fark
+
+Ani yoğunlukta adaptif modun yayılımı büyüktür (± 29,5 sn). Koşu bazında bekleme süreleri:
+
+| Seed | Sabit | Adaptif |
+|---|---|---|
+| 1 | 109,3 | 89,7 |
+| 2 | 119,7 | 36,3 |
+| 3 | 85,8 | 41,4 |
+
+Seed 1'de adaptif mod yine sabit plandan iyidir ama kazanç küçüktür. Ön denemelerde de bu seed'in gecikmeye en hassas seed olduğu görülmüştü (Bölüm 4.5): yoğunluğun başında kuyruk çok hızlı büyüdüğü için `high` planına geçiş birkaç döngü geç kalınca kuyruk bir sonraki kavşağa taşıyor ve bir süre geri çekilmiyor. Üç seed'de de adaptif mod sabit plandan daha iyidir.
+
+### 5.3 Gecikme ve veri hattı
+
+| Metrik | Normal | Ani yoğunluk | Şerit kapanması |
+|---|---|---|---|
+| Uçtan uca gecikme, medyan (sn) | 7,0 ± 1,2 | 10,3 ± 2,2 | 8,0 ± 0,4 |
+| Uçtan uca gecikme, 95. yüzdelik (sn) | 7,0 ± 1,2 | 14,4 ± 6,4 | 9,1 ± 1,6 |
+| Spark işlenen kayıt/sn | 518–574 | 523–538 | 519–567 |
+| En büyük mesaj boşluğu (ms) | 178–230 | 188–194 | 171–312 |
+
+Uçtan uca gecikme, bir kararın dayandığı son ölçümün üretildiği andan komutun SUMO'da uygulandığı ana kadar geçen gerçek süredir (ClickHouse `latency` görünümü). Bu süre şu parçalardan oluşur:
+- Spark'ın pencereyi kapatmak için beklediği filigran (watermark, 10 simülasyon saniyesi): `SIM_SPEED=10` ile yaklaşık 1 gerçek saniye,
+- Spark'ın tetikleme aralığı (2 sn) ve Kafka üzerinden iletim,
+- **komutun bir sonraki fazın başlamasını beklemesi**: fazlar 28–82 simülasyon saniyesi sürdüğü için bu bekleme 0–8 gerçek saniye olabilir. Ani yoğunlukta `high` planındaki uzun fazlar bu yüzden gecikmeyi artırır.
+
+Simülasyon saniyesi cinsinden gecikme `gerçek gecikme × SIM_SPEED` kadardır, yani yaklaşık 70–100 simülasyon saniyesidir. Bu, yaklaşık bir döngü süresine denk gelir. Ön denemelerde 80 simülasyon saniyelik gecikmenin surge seed 1'de tıkanmaya yol açtığı görülmüştü; deneylerde tıkanma olmadı ama seed 1'deki küçük kazanç bu gecikmenin etkisini gösteriyor. Gerçek bir kavşakta simülasyon hızlandırılmadığı için aynı veri hattının gecikmesi bir döngünün çok altında kalır.
+
+Bütün koşularda iki ardışık mesaj arasındaki en büyük boşluk 0,6 sn'nin altındadır; veri akışı kesintisizdir.
+
+### 5.4 Deneylerin geçerliliği
+
+- **Tekrarlanan koşular:** Dört koşu yeniden yapıldı. `normal_adaptive_s1`'in ilk denemesi sistem açılırken başlamıştı. `surge_adaptive_s2`, `surge_fixed_s3` ve `surge_adaptive_s3` sırasında bilgisayar uykuya geçti ve mesaj akışı yaklaşık 1,5 saat kesildi (en büyük mesaj boşluğu ~5,8 milyon ms). Bu koşuların ClickHouse verisi silinip koşular baştan yapıldı. `run_all.sh` artık yarım kalan bir koşunun verisini koşudan önce kendisi temizliyor.
+- **Aynı trafik:** Sabit ve adaptif mod aynı seed'lerle, yani birebir aynı araçlarla koşuldu; fark yalnızca sinyal kontrolündendir.
+- **Sabit modda da aynı veri hattı:** Sabit modda `decision_service` çalışmaya devam etti ve kararlarını kaydetti; yalnızca `sumo_runner` bu komutları uygulamadı.
+- **Sınırlar:** Talep, gerçek sayım verisinden değil, makul varsayımlarla üretildi. Üç seed, sonuçların yönünü göstermek için yeterli ama küçük farkları istatistiksel olarak ayırmak için azdır. Eşikler yalnızca normal senaryonun sabit plan koşularından ölçüldü; diğer senaryolar eşik seçiminde kullanılmadı.
+
+### 5.5 Özet
+
+Adaptif kontrol üç senaryonun hepsinde araç başına bekleme süresini %27–47, ortalama kuyruğu %27–35 azalttı. En büyük kazanç, sabit planın kapasitesinin yetmediği ani yoğunluk senaryosunda görüldü. Şerit kapanmasında sinyal kontrolü kuyruğu azalttı ama yolun düşen kapasitesini telafi edemedi. Veri hattında kayıp olmadı; uçtan uca gecikme 7–10 sn'dir ve simülasyon hızlandırıldığı için sonuçları en çok etkileyen sınır budur.
