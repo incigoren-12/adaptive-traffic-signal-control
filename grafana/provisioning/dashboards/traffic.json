@@ -1,0 +1,949 @@
+{
+  "uid": "traffic",
+  "title": "Adaptif Trafik Kontrolü",
+  "tags": [
+    "traffic"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": true,
+  "timezone": "browser",
+  "time": {
+    "from": "now-10m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "graphTooltip": 1,
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "run_id",
+        "label": "Koşu",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "refresh": 2,
+        "sort": 0,
+        "query": "SELECT run_id FROM (SELECT 'Son koşu (canlı)' AS run_id, toInt64(9e15) AS t UNION ALL SELECT toString(run_id) AS run_id, max(produced_at_ms) AS t FROM raw GROUP BY run_id) ORDER BY t DESC",
+        "current": {
+          "selected": true,
+          "text": "Son koşu (canlı)",
+          "value": "Son koşu (canlı)"
+        },
+        "includeAll": false,
+        "multi": false,
+        "options": []
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Plan değişiklikleri",
+        "enable": true,
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "iconColor": "rgba(190, 190, 190, 0.35)",
+        "filter": {
+          "exclude": false,
+          "ids": [
+            6,
+            7
+          ]
+        },
+        "target": {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT applied_at AS time, concat(tls_id, ' → ', applied_plan) AS text\nFROM events\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AND $__timeFilter(applied_at)\nORDER BY time",
+          "refId": "A"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Anlık kuyruk (araç)",
+      "description": "Her kavşakta şu an kuyrukta bekleyen araç sayısı.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT tls_id, argMax(queue_len, produced_at_ms) AS value\nFROM raw\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring})\nGROUP BY tls_id ORDER BY tls_id",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Veri yok"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^value$/",
+          "values": true
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Anlık toplam bekleme (sn)",
+      "description": "Kavşağa giren şeritlerdeki araçların toplam bekleme süresi.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT tls_id, argMax(waiting_time, produced_at_ms) AS value\nFROM raw\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring})\nGROUP BY tls_id ORDER BY tls_id",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Veri yok"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^value$/",
+          "values": true
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Seçili plan",
+      "description": "Her kavşakta şu an çalışan ışık planı.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT tls_id, argMax(active_plan, produced_at_ms) AS value\nFROM raw\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring})\nGROUP BY tls_id ORDER BY tls_id",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Veri yok",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "fixed": {
+                  "text": "SABİT",
+                  "color": "#6E7B8B",
+                  "index": 0
+                },
+                "low": {
+                  "text": "DÜŞÜK",
+                  "color": "#3D9A6A",
+                  "index": 1
+                },
+                "medium": {
+                  "text": "ORTA",
+                  "color": "#D9A21B",
+                  "index": 2
+                },
+                "high": {
+                  "text": "YÜKSEK",
+                  "color": "#CF4A3C",
+                  "index": 3
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^value$/",
+          "values": true
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Gecikme, ortanca",
+      "description": "Son ölçümden ışık planının değişmesine kadar geçen süre.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 3,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT if(count() = 0, NULL, quantileExact(0.5)(latency_ms)) AS value\nFROM latency\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Veri yok"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "vertical"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Plan değişikliği",
+      "description": "Bu koşuda uygulanan plan değişikliği sayısı.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 0,
+        "w": 3,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT count() AS value\nFROM events\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Veri yok"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "vertical"
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Kuyruk uzunluğu (araç)",
+      "description": "Dikey çizgiler uygulanan plan değişiklikleridir.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(produced_at) AS time, tls_id, avg(queue_len) AS value\nFROM raw\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AND $__timeFilter(produced_at)\nGROUP BY time, tls_id ORDER BY time, tls_id",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "noValue": "Veri yok",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.tls_id}"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Toplam bekleme süresi (sn)",
+      "description": "Kavşağa giren şeritlerdeki araçların bekleme sürelerinin toplamı (araç başına ortalama değil). Dikey çizgiler uygulanan plan değişiklikleridir.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT $__timeInterval(produced_at) AS time, tls_id, avg(waiting_time) AS value\nFROM raw\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AND $__timeFilter(produced_at)\nGROUP BY time, tls_id ORDER BY time, tls_id",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "noValue": "Veri yok",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.tls_id}"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "state-timeline",
+      "title": "Işık planı zaman çizelgesi",
+      "description": "Hangi kavşakta hangi plan ne zaman çalıştı. Çubuk, koşunun son ölçümünde biter.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 14,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "WITH if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AS selected\nSELECT time, tls_id, plan\nFROM\n(\n    SELECT produced_at AS time, tls_id, toString(active_plan) AS plan\n    FROM raw WHERE run_id = selected\n    UNION ALL\n    -- One 'end' row per junction 1 s after its last measurement; 'end' is drawn transparent, so the bar stops where the run ended\n    SELECT max(produced_at) + INTERVAL 1 SECOND AS time, tls_id, 'end' AS plan\n    FROM raw WHERE run_id = selected GROUP BY tls_id\n)\nWHERE $__timeFilter(time)\nORDER BY time, tls_id",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "fixed": {
+                  "text": "SABİT",
+                  "color": "#6E7B8B",
+                  "index": 0
+                },
+                "low": {
+                  "text": "DÜŞÜK",
+                  "color": "#3D9A6A",
+                  "index": 1
+                },
+                "medium": {
+                  "text": "ORTA",
+                  "color": "#D9A21B",
+                  "index": 2
+                },
+                "high": {
+                  "text": "YÜKSEK",
+                  "color": "#CF4A3C",
+                  "index": 3
+                },
+                "end": {
+                  "text": "",
+                  "color": "transparent",
+                  "index": 4
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#6E7B8B"
+              }
+            ]
+          },
+          "noValue": "Veri yok",
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "string"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.tls_id}"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.8,
+        "alignValue": "left",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "tls_id"
+            ],
+            "keepFields": false,
+            "naming": {
+              "asLabels": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Kontrol komutları",
+      "description": "Karar servisinin gönderdiği komutlar. Sabit modda komutlar üretilir ama uygulanmaz.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 13,
+        "w": 10,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT decided_at AS \"Zaman\", tls_id AS \"Kavşak\", new_plan AS \"Yeni plan\", reason AS \"Neden\"\nFROM control\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AND $__timeFilter(decided_at)\nORDER BY decided_at DESC LIMIT 100",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Komut yok"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Yeni plan"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "fixed": {
+                        "text": "SABİT",
+                        "color": "#6E7B8B",
+                        "index": 0
+                      },
+                      "low": {
+                        "text": "DÜŞÜK",
+                        "color": "#3D9A6A",
+                        "index": 1
+                      },
+                      "medium": {
+                        "text": "ORTA",
+                        "color": "#D9A21B",
+                        "index": 2
+                      },
+                      "high": {
+                        "text": "YÜKSEK",
+                        "color": "#CF4A3C",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Zaman"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Uçtan uca gecikme (ms)",
+      "description": "Penceredeki son ölçüm ile planın SUMO'da uygulanması arasındaki süre. Her nokta bir plan değişikliği.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT applied_at AS time, tls_id, toFloat64(latency_ms) AS value\nFROM latency\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AND $__timeFilter(applied_at)\nORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "noValue": "Veri yok",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 9,
+            "showPoints": "always"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.tls_id}"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "İşlenen kayıt / saniye",
+      "description": "Kafka'dan geçip kaydedilen ham ölçüm sayısı, 5 saniyelik ortalama.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT toStartOfInterval(produced_at, INTERVAL 5 SECOND) AS time, count() / 5 AS \"Ham ölçüm\"\nFROM raw\nWHERE run_id = if(${run_id:sqlstring} = 'Son koşu (canlı)', (SELECT argMax(run_id, produced_at_ms) FROM raw), ${run_id:sqlstring}) AND $__timeFilter(produced_at)\nGROUP BY time ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "noValue": "Veri yok",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Koşular (açmak için koşu adına tıkla)",
+      "description": "Tıklayınca panel o koşuya ve koşunun saat aralığına geçer.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT run_id AS \"Koşu\", min(produced_at) AS \"Başlangıç\", max(produced_at) AS \"Bitiş\",\n       max(sim_time) AS \"Simülasyon süresi (sn)\", count() AS \"Kayıt\",\n       min(produced_at_ms) - 5000 AS from_ms, max(produced_at_ms) + 15000 AS to_ms\nFROM raw\nGROUP BY run_id ORDER BY to_ms DESC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Koşu"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Bu koşuyu aç",
+                    "url": "/d/traffic?var-run_id=${__value.raw}&from=${__data.fields.from_ms}&to=${__data.fields.to_ms}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/_ms$/"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": true,
+                  "legend": false,
+                  "tooltip": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    }
+  ]
+}

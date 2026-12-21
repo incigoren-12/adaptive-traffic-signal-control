@@ -1,0 +1,9 @@
+# Loads every dashboard JSON in this folder when Grafana starts.
+# UI edits are temporary: export the JSON (Export -> JSON) and commit it here to keep them.
+apiVersion: 1
+providers:
+  - name: traffic
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

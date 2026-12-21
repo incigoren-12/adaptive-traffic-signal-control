@@ -1,0 +1,17 @@
+# ClickHouse connection. $VARIABLES are filled in from .env (see docker-compose.yml).
+apiVersion: 1
+datasources:
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    isDefault: true
+    editable: false
+    jsonData:
+      host: clickhouse
+      port: 9000
+      protocol: native
+      secure: false
+      username: $CLICKHOUSE_USER
+      defaultDatabase: $CLICKHOUSE_DB
+    secureJsonData:
+      password: $CLICKHOUSE_PASSWORD

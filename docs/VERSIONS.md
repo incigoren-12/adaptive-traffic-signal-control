@@ -32,3 +32,7 @@ apache/spark                   4.0.2-scala2.13-java17-python3-ubuntu   sha256:87
 apache/kafka                   4.1.1                                   sha256:0bc1bb2478f45b6cea78864df86acdc11e8df2c5172477819a4d12942cbe5d40   0bc1bb2478f4   13 months ago   667MB
 grafana/grafana                12.2.0                                  sha256:74144189b38447facf737dfd0f3906e42e0776212bf575dc3334c3609183adf7   74144189b384   14 months ago   974MB
 ```
+
+## Grafana eklentisi
+
+`grafana-clickhouse-datasource` 4.23.5 (`docker-compose.yml` içinde `GF_PLUGINS_PREINSTALL_SYNC` ile sabitlendi).
