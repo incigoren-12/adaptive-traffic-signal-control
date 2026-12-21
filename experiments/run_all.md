@@ -7,6 +7,14 @@ cp .env.example .env              # bir kez
 bash experiments/run_all.sh
 ```
 
+macOS'ta koşular sürerken bilgisayarın uykuya geçmemesi için `caffeinate -i bash experiments/run_all.sh` kullanılabilir. Kapak kapanırsa koşu yine durur.
+
+`.env` dosyası bu betikten önce oluşturulduysa `EXPERIMENT_` satırları eksik olabilir. Betik bunu söyler; eksik satırlar şöyle eklenir:
+
+```
+grep '^EXPERIMENT_' .env.example >> .env
+```
+
 Betik önce Kafka, Spark, ClickHouse, Grafana ve `decision_service`'i başlatır ve hepsinin hazır olmasını bekler. Sonra koşuları sırayla yapar. Koşular sürerken Grafana'dan izlenebilir: http://localhost:3000
 
 ## Sonuçlar
@@ -28,6 +36,19 @@ Betiği yeniden çalıştırmak yeterli. `run.json` dosyası olan koşular atlan
 ```
 rm -rf results/surge_adaptive_s2
 bash experiments/run_all.sh
+```
+
+Yarıda kalan bir koşunun verisi ClickHouse'ta kalır. Aynı koşu yeniden yapılınca bu veri iki kez sayılır, `decision_service` de bu koşu için daha önce gördüğü pencereleri atlar. Bu yüzden betik her koşudan önce ClickHouse'a bakar: o koşuya ait veri varsa `raw`, `metrics`, `control` ve `events` tablolarından siler ve `decision_service`'i yeniden başlatır. Ekranda şöyle görünür:
+
+```
+== normal_adaptive_s1: deleting 7616 rows of an earlier attempt, restarting decision_service
+```
+
+**Dikkat:** `docker compose up -d` komutu `sumo_runner`'ı da başlatır ve `.env`'deki `RUN_ID` ile bir koşu yapar (varsayılan `normal_adaptive_s1`). Bu koşu Spark ve `decision_service` ile aynı anda başladığı için deney koşusu sayılmamalı. `run_all.sh`'den önce durdurup klasörünü sil; ClickHouse'ta kalan verisini betik kendisi temizler:
+
+```
+docker compose rm -sf sumo_runner
+rm -rf results/normal_adaptive_s1
 ```
 
 ## Sadece bazı koşular
