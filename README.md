@@ -9,6 +9,96 @@ sumo_runner ──traffic.raw──▶ Spark ──traffic.metrics──▶ deci
 sumo_runner ──traffic.events──▶ ClickHouse ◀── (bütün topic'ler) ──▶ Grafana
 ```
 
+## Mimari
+
+```mermaid
+flowchart LR
+    subgraph SIM[Simülasyon ve kontrol]
+        R[sumo_runner<br/>SUMO + TraCI]
+        D[decision_service<br/>eşik kuralları]
+    end
+    subgraph AN[Analiz]
+        S[spark<br/>30 sn pencereler]
+    end
+    subgraph DEP[Saklama ve izleme]
+        C[(ClickHouse)]
+        G[Grafana]
+    end
+    R -- traffic.raw --> S
+    S -- traffic.metrics --> D
+    D -- traffic.control --> R
+    R -- traffic.events --> C
+    R -. traffic.raw .-> C
+    S -. traffic.metrics .-> C
+    D -. traffic.control .-> C
+    C --> G
+```
+
+Döngü: `sumo_runner` her simülasyon saniyesinde dört kavşağı ölçüp `traffic.raw`'a yazar. Spark bu ölçümleri kavşak başına 30 simülasyon saniyelik pencerelerde ortalayıp `traffic.metrics`'e yazar. `decision_service` pencerelere eşik kurallarını uygular, gerekirse `traffic.control`'e plan komutu yazar. `sumo_runner` komutu bir sonraki faz başında uygular ve `traffic.events`'e kaydeder. ClickHouse dört topic'i de Kafka'dan kendisi okur; Grafana panelleri ClickHouse'tan çizilir.
+
+Analiz ve kontrol ayrı servislerdir: Spark yalnızca ölçer, plan kararı yalnızca `decision_service`'te verilir. Servisler birbirini doğrudan çağırmaz, yalnızca Kafka üzerinden haberleşir.
+
+### Servisler
+
+Hepsi `docker-compose.yml` içinde, tek ağda (`traffic-net`) çalışır ve birbirini servis adıyla bulur. İmajlar etiket ve digest ile sabitlenmiştir (bkz. [`docs/VERSIONS.md`](docs/VERSIONS.md)).
+
+| Servis | İmaj | Görevi | Okur | Yazar | Bilgisayardan erişim |
+|---|---|---|---|---|---|
+| `kafka` | `apache/kafka:4.1.1` | Mesaj kuyruğu, tek düğüm, KRaft modu (ZooKeeper yok) | – | – | `localhost:29092` |
+| `kafka-init` | `apache/kafka:4.1.1` | Dört topic'i oluşturup çıkar (`scripts/create_topics.sh`) | – | – | – |
+| `spark` | `apache/spark:4.0.2-scala2.13-java17-python3-ubuntu` | Pencere ortalamaları (Structured Streaming) | `traffic.raw` | `traffic.metrics` | – |
+| `decision_service` | `python:3.12-slim` üzerine kurulur | Eşiklere göre plan seçer | `traffic.metrics` | `traffic.control` | – |
+| `sumo_runner` | `python:3.12-slim` + SUMO 1.28.0 | Simülasyonu çalıştırır, ölçer, komutu uygular | `traffic.control` | `traffic.raw`, `traffic.events` | – |
+| `clickhouse` | `clickhouse/clickhouse-server:25.8` | Dört topic'in kalıcı kaydı | dört topic | – | `localhost:8123` (HTTP), `localhost:9000` |
+| `grafana` | `grafana/grafana:12.2.0` | Canlı panel | ClickHouse | – | http://localhost:3000 |
+
+Portlar, topic adları, kullanıcı adları ve parolalar `.env`'den okunur.
+
+### Kafka topic'leri
+
+Hepsi 3 bölümlüdür (partition). Mesaj anahtarı kavşak kimliğidir (`tls_id`), böylece bir kavşağın mesajları her zaman sırayla okunur. Mesajlar JSON'dur.
+
+| Topic | Yazan | Okuyan | Ne zaman | Alanlar |
+|---|---|---|---|---|
+| `traffic.raw` | `sumo_runner` | `spark`, ClickHouse | Her simülasyon saniyesinde, kavşak başına | `run_id`, `tls_id`, `sim_time`, `event_ts_ms`, `queue_len`, `waiting_time`, `mean_speed`, `occupancy`, `vehicle_count`, `active_plan`, `produced_at_ms` |
+| `traffic.metrics` | `spark` | `decision_service`, ClickHouse | Her 30 sn'lik pencere kapanınca, kavşak başına bir kez | `run_id`, `tls_id`, `window_start`, `window_end`, `avg_queue`, `avg_wait`, `avg_speed`, `avg_occupancy`, `max_produced_at_ms`, `computed_at_ms` |
+| `traffic.control` | `decision_service` | `sumo_runner`, ClickHouse | Plan değişikliği kararında | `run_id`, `tls_id`, `new_plan`, `reason`, `source_produced_at_ms`, `decided_at_ms` |
+| `traffic.events` | `sumo_runner` | ClickHouse | Komut SUMO'da uygulandığında | `run_id`, `tls_id`, `applied_plan`, `sim_time`, `source_produced_at_ms`, `applied_at_ms` |
+
+`source_produced_at_ms`, komuta yol açan son ölçümün üretildiği andır ve mesajdan mesaja taşınır. Uçtan uca gecikme bu yüzden tek bir çıkarmadır: `applied_at_ms − source_produced_at_ms`.
+
+### Zaman ve pencereler
+
+Pencereler simülasyon zamanına göre hesaplanır, bu yüzden aynı seed aynı pencereleri verir. Her koşuda simülasyon zamanı 0'dan başladığı için Spark, olay zamanını koşunun başlangıç anı ile `sim_time`'dan üretir ve `SIM_SPEED`'e göre ölçekler. Bu sayede art arda yapılan koşuların verisi "geç geldi" diye atılmaz. Pencereler `append` modunda yayımlanır: her pencere kapanınca bir kez, yani `decision_service` aynı pencereyi iki kez görmez. Pencere, filigran (watermark) ve tetikleme süreleri `.env`'dedir (`WINDOW_SECONDS`, `WATERMARK_SECONDS`, `TRIGGER_SECONDS`).
+
+Spark, işlenen kayıt/saniye değerlerini `results/spark_progress.jsonl`'e yazar; Grafana'daki "İşlenen kayıt / saniye" paneli ve analiz betiği bu dosyayı kullanır.
+
+### ClickHouse tabloları
+
+`clickhouse/init/01_schema.sql` ilk açılışta otomatik çalışır. Her topic için üç nesne vardır:
+
+| Nesne | Örnek (`raw`) | Görevi |
+|---|---|---|
+| Kafka engine tablosu | `raw_queue` | Topic'i okur |
+| MergeTree tablosu | `raw` | Asıl veri; `ORDER BY (run_id, tls_id, sim_time)` |
+| Materialized view | `raw_mv` | Okunan her mesajı `raw`'a yazar |
+
+Tablolar: `raw`, `metrics`, `control`, `events`. `latency` görünümü her uygulanan komutun uçtan uca gecikmesini verir. Bozuk bir mesaj topic'i kilitlemez, atlanır.
+
+### Grafana paneli
+
+Veri kaynağı ve panel `grafana/provisioning/` altındaki dosyalardan kurulur; elle ayar gerekmez. "Adaptif Trafik Kontrolü" panosu 5 saniyede bir yenilenir. Üstteki `run_id` seçicisinden bir koşu ya da "Son koşu (canlı)" seçilir.
+
+| Panel | Gösterdiği |
+|---|---|
+| Anlık kuyruk, anlık toplam bekleme, seçili plan | Her kavşağın son değerleri |
+| Kuyruk uzunluğu, toplam bekleme süresi | Kavşak başına zaman serisi |
+| Işık planı zaman çizelgesi | Her kavşağın aktif planı (SABİT, DÜŞÜK, ORTA, YÜKSEK) |
+| Kontrol komutları, plan değişikliği | Verilen komutlar ve gerekçeleri |
+| Uçtan uca gecikme, gecikme ortancası | Ölçümden komutun uygulanmasına geçen süre |
+| İşlenen kayıt / saniye | Spark'ın hızı |
+| Koşular | ClickHouse'taki bütün koşular |
+
 ## Kurulum
 
 ### Gereksinimler
@@ -24,7 +114,7 @@ Ekipte kullanılan sürümler ve imaj özetleri (digest) [`docs/VERSIONS.md`](do
 ### Adımlar
 
 ```
-git clone https://github.com/incigoren-12/adaptive-traffic-signal-control.git
+git clone <deponun adresi>
 cd adaptive-traffic-signal-control
 cp .env.example .env
 ```
@@ -161,3 +251,30 @@ docker compose down -v       # ClickHouse, Kafka ve Grafana verilerini de siler
 | `scripts/` | Topic oluşturma, sürüm kontrolü, sahte veri üreticisi |
 | `docs/` | Sürümler ve rapor bölümleri |
 | `results/` | Koşuların çıktıları (git'e girmez) |
+
+## Harita ve veri kaynağı
+
+Yol ağı [OpenStreetMap](https://www.openstreetmap.org/copyright)'ten alınmıştır (`sumo/network/map.osm`): Bağdat Caddesi, Kadıköy, İstanbul. Harita verisi © OpenStreetMap katkıcıları, [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/) ile lisanslıdır. SUMO ağı bu dosyadan `sumo/network/build_net.sh` ile yeniden üretilebilir.
+
+Trafik talebi gerçek sayım verisi değildir; senaryo dosyalarında (`sumo/scenarios/`) tanımlanmış varsayımsal akışlardır.
+
+## Üçüncü taraf yazılımlar
+
+| Yazılım | Sürüm | Kullanıldığı yer |
+|---|---|---|
+| SUMO (`eclipse-sumo`, `traci`, `sumolib`) | 1.28.0 | Trafik simülasyonu ve Python'dan kontrolü |
+| Apache Kafka | 4.1.1 | Mesaj kuyruğu |
+| Apache Spark (PySpark) | 4.0.2 | Pencere tabanlı akış işleme |
+| `spark-sql-kafka-0-10_2.13` | 4.0.2 | Spark'ın Kafka bağlantısı |
+| ClickHouse | 25.8 | Veritabanı |
+| Grafana | 12.2.0 | Panel |
+| `grafana-clickhouse-datasource` | 4.23.5 | Grafana'nın ClickHouse bağlantısı |
+| `confluent-kafka` | 2.6.1 | Python servislerinin Kafka bağlantısı |
+| `clickhouse-connect` | 0.8.11 | Analiz betiğinin ClickHouse bağlantısı |
+| `pandas` | 2.2.3 | Sonuç tabloları |
+| `matplotlib` | 3.9.2 | Sonuç grafikleri |
+| `python-dotenv` | 1.0.1 | `.env` okuma |
+| `PyYAML` | 6.0.2 | `config/` dosyaları |
+| `pytest` | 8.3.3 | Birim testleri |
+
+Python paketlerinin bütün alt bağımlılıkları `requirements.lock`'ta sabittir.
