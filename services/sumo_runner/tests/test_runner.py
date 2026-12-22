@@ -66,6 +66,33 @@ def test_command_is_applied_at_the_next_phase_start():
     assert all(m["active_plan"] == "fixed" for m in raw if m["tls_id"] != "J2")
 
 
+def test_phases_keep_the_new_plans_length_after_a_change():
+    """The phase in which a command is applied lasts as long as in the new plan, not one step more."""
+    cmd = {"at": 50, "run_id": "test", "tls_id": "J2", "new_plan": "high"}
+    lengths = []  # [phase index, steps shown] for J2 once it runs the high plan
+    original = runner.Junction.step
+
+    def step(self):
+        applied = original(self)
+        if self.tls_id == "J2" and self.plan == "high":
+            phase = traci.trafficlight.getPhase(self.sumo_tls)
+            if not lengths or lengths[-1][0] != phase:
+                lengths.append([phase, 0])
+            lengths[-1][1] += 1
+        return applied
+
+    runner.Junction.step = step
+    try:
+        run("adaptive", [cmd], end=400)
+    finally:
+        runner.Junction.step = original
+    high = CFG["plans"]["high"]
+    expected = [high["main_green"], CFG["yellow_s"], CFG["all_red_s"], high["side_green"],
+                CFG["yellow_s"], CFG["all_red_s"]]
+    for phase, steps in lengths[:-1]:  # the last phase is cut by the end of the run
+        assert steps == expected[phase], (phase, steps)
+
+
 @pytest.mark.parametrize("bad", [
     {"run_id": "other_run", "tls_id": "J1", "new_plan": "high"},
     {"run_id": "test", "tls_id": "J9", "new_plan": "high"},
@@ -87,3 +114,19 @@ def test_fixed_mode_ignores_commands():
 def test_unknown_mode_is_refused():
     with pytest.raises(SystemExit):
         runner.Runner(CFG, "normal", "turbo", 1, 0, "test", None, None, TOPICS)
+
+
+def test_a_finished_run_id_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    (tmp_path / "results" / "done_run").mkdir(parents=True)
+    (tmp_path / "results" / "done_run" / "run.json").write_text("{}")
+    with pytest.raises(SystemExit, match="already holds a finished run"):
+        runner.check_run("done_run", 10, "10")
+    runner.check_run("new_run", 10, "10")  # a new run_id is fine
+
+
+@pytest.mark.parametrize("sim_speed, env_speed", [(0, "10"), (0, None), (20, "10")])
+def test_sim_speed_must_match_spark(tmp_path, monkeypatch, sim_speed, env_speed):
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    with pytest.raises(SystemExit, match="SIM_SPEED"):
+        runner.check_run("new_run", sim_speed, env_speed)

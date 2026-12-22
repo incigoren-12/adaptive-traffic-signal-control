@@ -145,6 +145,16 @@ def test_corridor_uses_the_busiest_junction_and_sends_to_all():
     assert {c["new_plan"] for c in cmds} == {"high"}
 
 
+def test_reason_names_the_junction_that_set_the_level():
+    """J3's queue sets the level, while J1 has the highest occupancy (still below its threshold)."""
+    d = make(scope="corridor")
+    for i in range(3):
+        group = corridor_window(30 * i, [LOW, LOW, HIGH, LOW])
+        group[0]["avg_occupancy"] = 0.25
+        cmds = [c for m in group for c in d.on_metrics(m, 0)]
+    assert "(busiest J3)" in cmds[0]["reason"]
+
+
 def test_corridor_forgets_a_window_that_never_completed():
     d = make(scope="corridor", consecutive_windows=1)
     d.on_metrics(window(0, HIGH, tls="J1"), 0)  # the rest of window 0 never arrives
