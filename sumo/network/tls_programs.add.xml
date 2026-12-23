@@ -2,134 +2,134 @@
 <additional>
     <!-- J1: Bağdat Caddesi x Ethem Efendi Caddesi -->
     <tlLogic id="455860508" type="static" programID="low" offset="0">
-        <phase duration="28" state="rrGGGGG"/>
-        <phase duration="3" state="rryyyyy"/>
-        <phase duration="2" state="rrrrrrr"/>
-        <phase duration="22" state="GGrrrrr"/>
-        <phase duration="3" state="yyrrrrr"/>
-        <phase duration="2" state="rrrrrrr"/>
+        <phase duration="28" state="rrGGGGG" name="low"/>
+        <phase duration="3" state="rryyyyy" name="low"/>
+        <phase duration="2" state="rrrrrrr" name="low"/>
+        <phase duration="22" state="GGrrrrr" name="low"/>
+        <phase duration="3" state="yyrrrrr" name="low"/>
+        <phase duration="2" state="rrrrrrr" name="low"/>
     </tlLogic>
     <tlLogic id="455860508" type="static" programID="medium" offset="0">
-        <phase duration="52" state="rrGGGGG"/>
-        <phase duration="3" state="rryyyyy"/>
-        <phase duration="2" state="rrrrrrr"/>
-        <phase duration="28" state="GGrrrrr"/>
-        <phase duration="3" state="yyrrrrr"/>
-        <phase duration="2" state="rrrrrrr"/>
+        <phase duration="52" state="rrGGGGG" name="medium"/>
+        <phase duration="3" state="rryyyyy" name="medium"/>
+        <phase duration="2" state="rrrrrrr" name="medium"/>
+        <phase duration="28" state="GGrrrrr" name="medium"/>
+        <phase duration="3" state="yyrrrrr" name="medium"/>
+        <phase duration="2" state="rrrrrrr" name="medium"/>
     </tlLogic>
     <tlLogic id="455860508" type="static" programID="high" offset="0">
-        <phase duration="82" state="rrGGGGG"/>
-        <phase duration="3" state="rryyyyy"/>
-        <phase duration="2" state="rrrrrrr"/>
-        <phase duration="28" state="GGrrrrr"/>
-        <phase duration="3" state="yyrrrrr"/>
-        <phase duration="2" state="rrrrrrr"/>
+        <phase duration="82" state="rrGGGGG" name="high"/>
+        <phase duration="3" state="rryyyyy" name="high"/>
+        <phase duration="2" state="rrrrrrr" name="high"/>
+        <phase duration="28" state="GGrrrrr" name="high"/>
+        <phase duration="3" state="yyrrrrr" name="high"/>
+        <phase duration="2" state="rrrrrrr" name="high"/>
     </tlLogic>
     <tlLogic id="455860508" type="static" programID="fixed" offset="0">
-        <phase duration="45" state="rrGGGGG"/>
-        <phase duration="3" state="rryyyyy"/>
-        <phase duration="2" state="rrrrrrr"/>
-        <phase duration="35" state="GGrrrrr"/>
-        <phase duration="3" state="yyrrrrr"/>
-        <phase duration="2" state="rrrrrrr"/>
+        <phase duration="45" state="rrGGGGG" name="fixed"/>
+        <phase duration="3" state="rryyyyy" name="fixed"/>
+        <phase duration="2" state="rrrrrrr" name="fixed"/>
+        <phase duration="35" state="GGrrrrr" name="fixed"/>
+        <phase duration="3" state="yyrrrrr" name="fixed"/>
+        <phase duration="2" state="rrrrrrr" name="fixed"/>
     </tlLogic>
     <!-- J2: Bağdat Caddesi x Caddebostan İskele Sokağı -->
     <tlLogic id="2434635741" type="static" programID="low" offset="0">
-        <phase duration="28" state="GGGrr"/>
-        <phase duration="3" state="yyyrr"/>
-        <phase duration="2" state="rrrrr"/>
-        <phase duration="22" state="rrrGG"/>
-        <phase duration="3" state="rrryy"/>
-        <phase duration="2" state="rrrrr"/>
+        <phase duration="28" state="GGGrr" name="low"/>
+        <phase duration="3" state="yyyrr" name="low"/>
+        <phase duration="2" state="rrrrr" name="low"/>
+        <phase duration="22" state="rrrGG" name="low"/>
+        <phase duration="3" state="rrryy" name="low"/>
+        <phase duration="2" state="rrrrr" name="low"/>
     </tlLogic>
     <tlLogic id="2434635741" type="static" programID="medium" offset="0">
-        <phase duration="52" state="GGGrr"/>
-        <phase duration="3" state="yyyrr"/>
-        <phase duration="2" state="rrrrr"/>
-        <phase duration="28" state="rrrGG"/>
-        <phase duration="3" state="rrryy"/>
-        <phase duration="2" state="rrrrr"/>
+        <phase duration="52" state="GGGrr" name="medium"/>
+        <phase duration="3" state="yyyrr" name="medium"/>
+        <phase duration="2" state="rrrrr" name="medium"/>
+        <phase duration="28" state="rrrGG" name="medium"/>
+        <phase duration="3" state="rrryy" name="medium"/>
+        <phase duration="2" state="rrrrr" name="medium"/>
     </tlLogic>
     <tlLogic id="2434635741" type="static" programID="high" offset="0">
-        <phase duration="82" state="GGGrr"/>
-        <phase duration="3" state="yyyrr"/>
-        <phase duration="2" state="rrrrr"/>
-        <phase duration="28" state="rrrGG"/>
-        <phase duration="3" state="rrryy"/>
-        <phase duration="2" state="rrrrr"/>
+        <phase duration="82" state="GGGrr" name="high"/>
+        <phase duration="3" state="yyyrr" name="high"/>
+        <phase duration="2" state="rrrrr" name="high"/>
+        <phase duration="28" state="rrrGG" name="high"/>
+        <phase duration="3" state="rrryy" name="high"/>
+        <phase duration="2" state="rrrrr" name="high"/>
     </tlLogic>
     <tlLogic id="2434635741" type="static" programID="fixed" offset="0">
-        <phase duration="45" state="GGGrr"/>
-        <phase duration="3" state="yyyrr"/>
-        <phase duration="2" state="rrrrr"/>
-        <phase duration="35" state="rrrGG"/>
-        <phase duration="3" state="rrryy"/>
-        <phase duration="2" state="rrrrr"/>
+        <phase duration="45" state="GGGrr" name="fixed"/>
+        <phase duration="3" state="yyyrr" name="fixed"/>
+        <phase duration="2" state="rrrrr" name="fixed"/>
+        <phase duration="35" state="rrrGG" name="fixed"/>
+        <phase duration="3" state="rrryy" name="fixed"/>
+        <phase duration="2" state="rrrrr" name="fixed"/>
     </tlLogic>
     <!-- J3: Bağdat Caddesi x Ömerpaşa Sokağı -->
     <tlLogic id="455860502" type="static" programID="low" offset="0">
-        <phase duration="28" state="rGGGG"/>
-        <phase duration="3" state="ryyyy"/>
-        <phase duration="2" state="rrrrr"/>
-        <phase duration="22" state="Grrrr"/>
-        <phase duration="3" state="yrrrr"/>
-        <phase duration="2" state="rrrrr"/>
+        <phase duration="28" state="rGGGG" name="low"/>
+        <phase duration="3" state="ryyyy" name="low"/>
+        <phase duration="2" state="rrrrr" name="low"/>
+        <phase duration="22" state="Grrrr" name="low"/>
+        <phase duration="3" state="yrrrr" name="low"/>
+        <phase duration="2" state="rrrrr" name="low"/>
     </tlLogic>
     <tlLogic id="455860502" type="static" programID="medium" offset="0">
-        <phase duration="52" state="rGGGG"/>
-        <phase duration="3" state="ryyyy"/>
-        <phase duration="2" state="rrrrr"/>
-        <phase duration="28" state="Grrrr"/>
-        <phase duration="3" state="yrrrr"/>
-        <phase duration="2" state="rrrrr"/>
+        <phase duration="52" state="rGGGG" name="medium"/>
+        <phase duration="3" state="ryyyy" name="medium"/>
+        <phase duration="2" state="rrrrr" name="medium"/>
+        <phase duration="28" state="Grrrr" name="medium"/>
+        <phase duration="3" state="yrrrr" name="medium"/>
+        <phase duration="2" state="rrrrr" name="medium"/>
     </tlLogic>
     <tlLogic id="455860502" type="static" programID="high" offset="0">
-        <phase duration="82" state="rGGGG"/>
-        <phase duration="3" state="ryyyy"/>
-        <phase duration="2" state="rrrrr"/>
-        <phase duration="28" state="Grrrr"/>
-        <phase duration="3" state="yrrrr"/>
-        <phase duration="2" state="rrrrr"/>
+        <phase duration="82" state="rGGGG" name="high"/>
+        <phase duration="3" state="ryyyy" name="high"/>
+        <phase duration="2" state="rrrrr" name="high"/>
+        <phase duration="28" state="Grrrr" name="high"/>
+        <phase duration="3" state="yrrrr" name="high"/>
+        <phase duration="2" state="rrrrr" name="high"/>
     </tlLogic>
     <tlLogic id="455860502" type="static" programID="fixed" offset="0">
-        <phase duration="45" state="rGGGG"/>
-        <phase duration="3" state="ryyyy"/>
-        <phase duration="2" state="rrrrr"/>
-        <phase duration="35" state="Grrrr"/>
-        <phase duration="3" state="yrrrr"/>
-        <phase duration="2" state="rrrrr"/>
+        <phase duration="45" state="rGGGG" name="fixed"/>
+        <phase duration="3" state="ryyyy" name="fixed"/>
+        <phase duration="2" state="rrrrr" name="fixed"/>
+        <phase duration="35" state="Grrrr" name="fixed"/>
+        <phase duration="3" state="yrrrr" name="fixed"/>
+        <phase duration="2" state="rrrrr" name="fixed"/>
     </tlLogic>
     <!-- J4: Bağdat Caddesi x Tütüncü Mehmet Efendi Caddesi -->
     <tlLogic id="2435301488" type="static" programID="low" offset="0">
-        <phase duration="28" state="rGGGGrr"/>
-        <phase duration="3" state="ryyyyrr"/>
-        <phase duration="2" state="rrrrrrr"/>
-        <phase duration="22" state="GrrrrGg"/>
-        <phase duration="3" state="yrrrryy"/>
-        <phase duration="2" state="rrrrrrr"/>
+        <phase duration="28" state="rGGGGrr" name="low"/>
+        <phase duration="3" state="ryyyyrr" name="low"/>
+        <phase duration="2" state="rrrrrrr" name="low"/>
+        <phase duration="22" state="GrrrrGg" name="low"/>
+        <phase duration="3" state="yrrrryy" name="low"/>
+        <phase duration="2" state="rrrrrrr" name="low"/>
     </tlLogic>
     <tlLogic id="2435301488" type="static" programID="medium" offset="0">
-        <phase duration="52" state="rGGGGrr"/>
-        <phase duration="3" state="ryyyyrr"/>
-        <phase duration="2" state="rrrrrrr"/>
-        <phase duration="28" state="GrrrrGg"/>
-        <phase duration="3" state="yrrrryy"/>
-        <phase duration="2" state="rrrrrrr"/>
+        <phase duration="52" state="rGGGGrr" name="medium"/>
+        <phase duration="3" state="ryyyyrr" name="medium"/>
+        <phase duration="2" state="rrrrrrr" name="medium"/>
+        <phase duration="28" state="GrrrrGg" name="medium"/>
+        <phase duration="3" state="yrrrryy" name="medium"/>
+        <phase duration="2" state="rrrrrrr" name="medium"/>
     </tlLogic>
     <tlLogic id="2435301488" type="static" programID="high" offset="0">
-        <phase duration="82" state="rGGGGrr"/>
-        <phase duration="3" state="ryyyyrr"/>
-        <phase duration="2" state="rrrrrrr"/>
-        <phase duration="28" state="GrrrrGg"/>
-        <phase duration="3" state="yrrrryy"/>
-        <phase duration="2" state="rrrrrrr"/>
+        <phase duration="82" state="rGGGGrr" name="high"/>
+        <phase duration="3" state="ryyyyrr" name="high"/>
+        <phase duration="2" state="rrrrrrr" name="high"/>
+        <phase duration="28" state="GrrrrGg" name="high"/>
+        <phase duration="3" state="yrrrryy" name="high"/>
+        <phase duration="2" state="rrrrrrr" name="high"/>
     </tlLogic>
     <tlLogic id="2435301488" type="static" programID="fixed" offset="0">
-        <phase duration="45" state="rGGGGrr"/>
-        <phase duration="3" state="ryyyyrr"/>
-        <phase duration="2" state="rrrrrrr"/>
-        <phase duration="35" state="GrrrrGg"/>
-        <phase duration="3" state="yrrrryy"/>
-        <phase duration="2" state="rrrrrrr"/>
+        <phase duration="45" state="rGGGGrr" name="fixed"/>
+        <phase duration="3" state="ryyyyrr" name="fixed"/>
+        <phase duration="2" state="rrrrrrr" name="fixed"/>
+        <phase duration="35" state="GrrrrGg" name="fixed"/>
+        <phase duration="3" state="yrrrryy" name="fixed"/>
+        <phase duration="2" state="rrrrrrr" name="fixed"/>
     </tlLogic>
 </additional>

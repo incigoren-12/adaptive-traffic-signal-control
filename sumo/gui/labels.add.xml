@@ -1,0 +1,15 @@
+<!-- Kavşak etiketleri, yalnızca sumo-gui için -->
+<additional>
+    <poi id="J1" type="label" color="0.85,0.10,0.10" layer="10" x="1138.84" y="294.07" width="6" height="6">
+        <param key="name" value="J1 · Ethem Efendi"/>
+    </poi>
+    <poi id="J2" type="label" color="0.85,0.10,0.10" layer="10" x="979.44" y="393.91" width="6" height="6">
+        <param key="name" value="J2 · Caddebostan İskele"/>
+    </poi>
+    <poi id="J3" type="label" color="0.85,0.10,0.10" layer="10" x="737.25" y="561.43" width="6" height="6">
+        <param key="name" value="J3 · Ömerpaşa"/>
+    </poi>
+    <poi id="J4" type="label" color="0.85,0.10,0.10" layer="10" x="330.81" y="839.34" width="6" height="6">
+        <param key="name" value="J4 · Tütüncü Mehmet Efendi"/>
+    </poi>
+</additional>

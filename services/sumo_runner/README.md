@@ -33,6 +33,8 @@ Kendi bilgisayarında, sumo-gui ile izleyerek (Kafka Docker'da açık olmalı):
 .venv/bin/python services/sumo_runner/runner.py --bootstrap localhost:29092 --scenario surge --mode adaptive --seed 1 --sim-speed 10 --gui
 ```
 
+`--gui` ile harita binalar, kavşak adları ve her kavşağın o an uyguladığı planla açılır (bkz. [`sumo/gui`](../../sumo/gui/README.md)).
+
 Çıktılar `results/<RUN_ID>/` klasörüne yazılır: `tripinfo.xml` (SUMO) ve `run.json` (koşunun özeti).
 
 Koşu şu durumlarda başlamaz, çünkü verisi başka bir koşununkiyle karışırdı:

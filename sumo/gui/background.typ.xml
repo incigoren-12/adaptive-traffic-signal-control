@@ -1,0 +1,14 @@
+<!-- Which OSM objects polyconvert turns into background shapes for sumo-gui (everything else is dropped) -->
+<polygonTypes>
+    <polygonType id="building"            name="building" color="0.80,0.76,0.70" layer="-1" fill="true"/>
+    <polygonType id="leisure.park"        name="park"     color="0.72,0.86,0.62" layer="-3" fill="true"/>
+    <polygonType id="leisure.garden"      name="park"     color="0.72,0.86,0.62" layer="-3" fill="true"/>
+    <polygonType id="leisure.playground"  name="park"     color="0.72,0.86,0.62" layer="-3" fill="true"/>
+    <polygonType id="leisure.pitch"       name="park"     color="0.62,0.80,0.55" layer="-3" fill="true"/>
+    <polygonType id="landuse.grass"       name="park"     color="0.72,0.86,0.62" layer="-3" fill="true"/>
+    <polygonType id="landuse.residential" name="ground"   color="0.93,0.92,0.89" layer="-4" fill="true"/>
+    <polygonType id="landuse.construction" name="ground"  color="0.88,0.86,0.80" layer="-4" fill="true"/>
+    <polygonType id="amenity.parking"     name="parking"  color="0.82,0.82,0.82" layer="-3" fill="true"/>
+    <polygonType id="natural.tree"        name="tree"     color="0.30,0.60,0.30" layer="2"/>
+    <polygonType id="natural.tree_row"    name="tree"     color="0.30,0.60,0.30" layer="2" fill="false"/>
+</polygonTypes>

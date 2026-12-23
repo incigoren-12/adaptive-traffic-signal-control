@@ -1,0 +1,16 @@
+<viewsettings>
+    <scheme name="sunum">
+        <opengl antialiase="1" dither="1"/>
+        <background backgroundColor="0.94,0.93,0.89" showGrid="0"/>
+        <edges laneEdgeMode="0" laneShowBorders="1" showLinkDecals="1" showLinkRules="1" streetName_show="0" streetName_size="70" streetName_color="0.15,0.15,0.15" streetName_constantSize="1">
+            <colorScheme name="uniform">
+                <entry color="0.38,0.38,0.40" name="uniform"/>
+            </colorScheme>
+        </edges>
+        <vehicles vehicleMode="8" vehicleQuality="2" vehicleSize_minSize="1" vehicleSize_exaggeration="1.6"/>
+        <junctions junctionMode="0" drawLinkTLIndex_show="0" tlsPhaseIndex_show="0" tlsPhaseName_show="1" tlsPhaseName_size="90" tlsPhaseName_color="0.05,0.05,0.6" tlsPhaseName_constantSize="1"/>
+        <pois poiExaggeration="1" poiDetail="16" poiText_show="1" poiTextParam="name" poiText_size="80" poiText_color="0.75,0.05,0.05" poiText_constantSize="1" poiText_bgColor="1,1,1"/>
+        <polys polyExaggeration="1"/>
+    </scheme>
+    <viewport zoom="160" x="705" y="520"/>
+</viewsettings>
