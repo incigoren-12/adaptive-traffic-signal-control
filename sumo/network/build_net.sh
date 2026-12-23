@@ -34,12 +34,16 @@ read -r LENGTH <<< "$("$PYTHON" -c 'import yaml; print(yaml.safe_load(open("../.
 "$PYTHON" "$SUMO_HOME/tools/output/generateTLSE2Detectors.py" \
   -n network.net.xml -l "$LENGTH" -f 3600 -r /dev/null -o detectors.add.xml
 
+# Buildings, parks and trees for sumo-gui only (sumo/gui); the simulation does not read them
+"$SUMO_HOME/bin/polyconvert" --net-file network.net.xml --osm-files map.osm \
+  --type-file ../gui/background.typ.xml --discard -o ../gui/background.add.xml
+
 # Remove the header comments: they hold a timestamp and local paths
 "$PYTHON" - <<'PY'
 import re
-for name in ("network.net.xml", "detectors.add.xml"):
+for name in ("network.net.xml", "detectors.add.xml", "../gui/background.add.xml"):
     text = open(name, encoding="utf-8").read()
     text = re.sub(r"<!--.*?-->\s*", "", text, count=1, flags=re.S)
     open(name, "w", encoding="utf-8", newline="\n").write(text)
 PY
-echo "Built network.net.xml, tls_programs.add.xml, detectors.add.xml"
+echo "Built network.net.xml, tls_programs.add.xml, detectors.add.xml, ../gui/background.add.xml"

@@ -113,6 +113,11 @@ class Junction:
 
 # ---------------------------------------------------------------- run
 
+# The scenario's own additional files plus the sumo-gui extras; the same list as sumo/gui/izle.sh
+GUI_ADDITIONALS = ["network/tls_programs.add.xml", "network/detectors.add.xml",
+                   "gui/background.add.xml", "gui/labels.add.xml"]
+
+
 def sumo_binary(name):
     """sumo / sumo-gui from PATH, else from the eclipse-sumo package (a venv that is not activated)."""
     found = shutil.which(name)
@@ -145,7 +150,10 @@ class Runner:
         if end is not None:
             cmd += ["--end", str(end)]
         if gui:
-            cmd += ["--start", "--quit-on-end"]
+            # Buildings, junction names and the running plan, only on screen (see sumo/gui)
+            shown = ",".join(str(ROOT / "sumo" / f) for f in GUI_ADDITIONALS)
+            cmd += ["--start", "--quit-on-end", "-a", shown,
+                    "--gui-settings-file", str(ROOT / "sumo" / "gui" / "sunum.view.xml")]
         traci.start(cmd)
         self.end = traci.simulation.getEndTime()
 

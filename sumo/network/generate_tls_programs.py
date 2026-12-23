@@ -51,7 +51,8 @@ def main():
                 state = green_state(phases, links, wanted)
                 yellow = state.replace("G", "y").replace("g", "y")
                 for duration, s in ((seconds, state), (cfg["yellow_s"], yellow), (cfg["all_red_s"], "r" * links)):
-                    out.append(f'        <phase duration="{duration}" state="{s}"/>')
+                    # The name is only for sumo-gui, which shows the running plan on the junction
+                    out.append(f'        <phase duration="{duration}" state="{s}" name="{plan}"/>')
             out.append("    </tlLogic>")
     out.append("</additional>")
     (HERE / "tls_programs.add.xml").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
