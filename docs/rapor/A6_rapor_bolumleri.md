@@ -168,7 +168,7 @@ Kafka kullanılmadan, aynı karar kodu ve aynı pencerelerle yapılan ön karş�
 
 ## 5. Sonuçlar
 
-Sonuçlar 18 koşudan (3 senaryo × 2 mod × 3 seed) gelir. Bütün koşular aynı bilgisayarda, Docker üzerinde, Kafka ve Spark ile uçtan uca, `SIM_SPEED=10` ile yapıldı. Tablolar `experiments/analyze.py` ile üretildi (`results/tables.md`, `results/summary.csv`); grafikler `results/figures/` klasöründedir. Değerler 3 seed'in ortalaması ± standart sapmasıdır. İlk 300 sn ısınma süresi çıkarılmıştır. İyileşme pozitifse adaptif mod daha iyidir.
+Sonuçlar 18 koşudan (3 senaryo × 2 mod × 3 seed) gelir. Bütün koşular aynı bilgisayarda, Docker üzerinde, Kafka ve Spark ile uçtan uca, `SIM_SPEED=10` ile yapıldı. Tablolar ve grafikler `experiments/analyze.py` ile üretildi. Koşuların kendisi depoya girmediği için (`results/` git dışında) çıktıların bir kopyası [`sonuclar/`](sonuclar/) klasöründedir: tablolar `tables.md` ve `summary.csv`, koşu başına değerler `runs.csv`, veri sürekliliği `continuity.csv`, grafikler `figures/`. Değerler 3 seed'in ortalaması ± standart sapmasıdır. İlk 300 sn ısınma süresi çıkarılmıştır. İyileşme pozitifse adaptif mod daha iyidir.
 
 Her koşu kavşak başına 3600, toplam 14 400 ölçüm gönderdi ve 18 koşunun hepsinde ClickHouse'a 14 400 ölçüm ulaştı; veri kaybı olmadı. Adaptif koşularda gelen bütün komutlar uygulandı, yok sayılan komut olmadı.
 
