@@ -183,7 +183,7 @@ Karar kuralının kendisi de zaman alır: plan, ancak art arda 3 pencere (90 sn)
 - **Karşılaştırma tek bir sabit planladır.** Sabit plan (45/35 sn) bu talep için en iyilenmiş bir plan değildir. Daha iyi ayarlanmış bir sabit plan farkı küçültür (Bölüm 8.1).
 - **Üç seed azdır.** Sonuçların yönü bütün seed'lerde aynıdır, ama özellikle ani yoğunlukta kazancın büyüklüğü belirsizdir.
 - **Yayalar, toplu taşıma ve kural ihlalleri** modele dahil değildir.
-- **Faz süresi düzeltmesi:** Koşulardan sonra `sumo_runner`'da küçük bir hata düzeltildi; plan değişen faz 1 saniye uzun sürüyordu. Koşular düzeltmeden önceki kodla yapıldı. Bir koşuda en çok 3 plan değişikliği olduğundan etkisinin küçük olması beklenir, ama koşular yeniden yapılmadı.
+- **Faz süresi düzeltmesi:** Koşulardan sonra `sumo_runner`'da küçük bir hata düzeltildi; plan değişen faz 1 saniye uzun sürüyordu. Koşular düzeltmeden önceki kodla yapıldı. Bir koşuda en çok 3 plan değişikliği olduğundan etkisinin küçük olması beklenir. Kontrol için normal senaryonun adaptif seed 1 koşusu düzeltilmiş kodla tekrarlandı: araç başına bekleme 29,9 saniyeden 30,2 saniyeye çıktı (yaklaşık %1). Diğer koşular yeniden yapılmadı.
 - **Hız ölçümü:** Ham verinin yaklaşık binde birinde ortalama hız sıfırın biraz altında kaydedildi (14 400 ölçümde 6–18 satır). Karar kuralları hızı kullanmaz ve rapordaki hız `tripinfo.xml`'den hesaplanır; sonuçlar etkilenmez.
 
 ### 8.7 Geliştirme önerileri
