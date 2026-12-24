@@ -71,7 +71,7 @@ ClickHouse'ta her topic için üç nesne vardır: topic'i okuyan bir Kafka engin
 
 Her mesaj, dayandığı ölçümün üretilme anını (`source_produced_at_ms`) yanında taşır. Uçtan uca gecikme bu sayede tek bir çıkarmayla bulunur: `applied_at_ms − source_produced_at_ms`.
 
-Grafana'nın veri kaynağı ve paneli depodaki dosyalardan kurulur, elle ayar gerekmez. Panel 5 saniyede bir yenilenir; kavşakların kuyruğunu, beklemesini ve seçili planını, plan zaman çizelgesini, komutları gerekçeleriyle, gecikmeyi ve Spark'ın işlediği kayıt sayısını gösterir.
+Grafana'nın veri kaynağı ve paneli depodaki dosyalardan kurulur, elle ayar gerekmez. Panel 5 saniyede bir yenilenir; kavşakların kuyruğunu, beklemesini ve seçili planını, plan zaman çizelgesini, komutları gerekçeleriyle, gecikmeyi ve saniyede kaydedilen ölçüm sayısını gösterir.
 
 ## 7. Deneysel tasarım
 
