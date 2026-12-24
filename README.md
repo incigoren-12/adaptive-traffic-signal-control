@@ -1,13 +1,121 @@
-# adaptive-traffic-signal-control
+# Adaptif Trafik Sinyal Kontrolü
 
-Bağdat Caddesi'ndeki (Kadıköy, İstanbul) dört sinyalize kavşak için yoğunluğa göre sinyal planı seçen, gerçek zamana yakın çalışan bir trafik kontrol sistemi. Trafik SUMO ile benzetilir; ölçümler Kafka üzerinden akar, Spark 30 sn'lik pencere ortalamalarını hesaplar, `decision_service` planı seçer ve komut Kafka üzerinden SUMO'ya geri döner. Sonuçlar ClickHouse'ta saklanır ve Grafana'da izlenir.
+Bağdat Caddesi'ndeki (Kadıköy, İstanbul) dört kavşağın trafik ışıklarını, ölçülen yoğunluğa göre yöneten bir sistem. Trafik SUMO'da benzetilir. Ölçümler Kafka ve Spark'tan canlı olarak geçer, bir karar servisi ışık planını seçer ve plan simülasyondaki ışıklara uygulanır.
+
+**Sonuç:** Sabit süreli ışıklara göre araç başına bekleme süresi, senaryoya göre **%27 ile %47 arasında** azaldı (18 koşu).
+
+![Grafana paneli: ani yoğunluk koşusunda kuyruk, seçili plan ve komutlar](docs/images/panel.png)
+
+## İçindekiler
+
+- [Hızlı başlangıç](#hızlı-başlangıç)
+- [Nasıl çalışır?](#nasıl-çalışır)
+- [Sonuçlar](#sonuçlar)
+- [Mimari](#mimari)
+- [Kurulum](#kurulum)
+- [Çalıştırma](#çalıştırma)
+- [Ayarlar](#ayarlar)
+- [Sorun giderme](#sorun-giderme)
+- [Klasörler](#klasörler)
+- [Harita ve veri kaynağı](#harita-ve-veri-kaynağı)
+- [Üçüncü taraf yazılımlar](#üçüncü-taraf-yazılımlar)
+
+## Hızlı başlangıç
+
+Gerekenler: Git ve açık durumda Docker Desktop (en az 8 GB bellek).
 
 ```
-sumo_runner ──traffic.raw──▶ Spark ──traffic.metrics──▶ decision_service
-     ▲                                                        │
-     └──────────────────────traffic.control───────────────────┘
-sumo_runner ──traffic.events──▶ ClickHouse ◀── (bütün topic'ler) ──▶ Grafana
+git clone <deponun adresi>
+cd adaptive-traffic-signal-control
+cp .env.example .env
+docker compose up -d
 ```
+
+1. İlk açılışta imajlar iner, bu birkaç dakika sürebilir.
+2. http://localhost:3000 adresini aç. Kullanıcı adı ve parola `.env` dosyasındaki `GRAFANA_ADMIN_USER` ve `GRAFANA_ADMIN_PASSWORD` satırlarındadır.
+3. "Adaptif Trafik Kontrolü" panosunda koşuyu canlı izle. Bir saatlik trafik yaklaşık 6 dakikada biter.
+
+Durdurmak için: `docker compose down`. Veriler kalır.
+
+## Nasıl çalışır?
+
+1. **Ölç:** `sumo_runner`, her simülasyon saniyesinde dört kavşaktaki kuyruğu, beklemeyi, hızı ve doluluğu ölçer.
+2. **Özetle:** Spark, ölçümlerin 30 saniyelik ortalamasını hesaplar.
+3. **Karar ver:** `decision_service`, ortalamaları eşiklerle karşılaştırıp planı seçer.
+4. **Uygula:** `sumo_runner`, yeni planı sıradaki fazın başında ışıklara uygular.
+
+Makine öğrenmesi kullanılmaz. Her kararın gerekçesi kaydedilir.
+
+### Kavşaklar
+
+![Bağdat Caddesi'ndeki dört kavşağın haritası](docs/images/harita.png)
+
+| Kavşak | Yan sokak |
+|---|---|
+| J1 | Ethem Efendi Caddesi |
+| J2 | Caddebostan İskele Sokağı |
+| J3 | Ömerpaşa Sokağı |
+| J4 | Tütüncü Mehmet Efendi Caddesi |
+
+### Senaryolar
+
+Her senaryo bir saatlik (3600 saniye) trafiktir.
+
+| Senaryo | Ne olur? |
+|---|---|
+| `normal` | Bütün saat boyunca dengeli trafik |
+| `surge` | 900–2100. saniyeler arasında ana caddede düz giden trafik iki katına çıkar |
+| `lane_closure` | 900–2100. saniyeler arasında J3 öncesinde üç şeridin ikisi kapanır |
+
+### Işık planları
+
+| Plan | Ana cadde yeşil | Yan sokak yeşil | Döngü |
+|---|---|---|---|
+| `fixed` (karşılaştırma için) | 45 sn | 35 sn | 90 sn |
+| `low` | 28 sn | 22 sn | 60 sn |
+| `medium` | 52 sn | 28 sn | 90 sn |
+| `high` | 82 sn | 28 sn | 120 sn |
+
+### Karar kuralları
+
+| Seviye | Kuyruk | Doluluk |
+|---|---|---|
+| Orta | en az 8,0 araç | en az 0,22 |
+| Yüksek | en az 15,1 araç | en az 0,31 |
+
+- **Çıkış:** Ölçütlerden biri eşiğe ulaşırsa o seviye geçerli olur.
+- **İniş:** Bütün ölçütler eşiğin %80'inin altına düşmelidir. Böylece plan sürekli gidip gelmez.
+- **Kararlılık:** Plan, art arda 3 pencere (90 sn) aynı yönü gösterirse değişir. İki değişiklik arasında en az 120 sn vardır.
+- **Ortak karar:** En yoğun kavşağa bakılır ve dört kavşağa aynı plan verilir.
+
+Eşikler, normal senaryonun sabit planlı koşularından ölçüldü (60. ve 85. yüzdelik). Ayrıntılar: [`services/decision_service/README.md`](services/decision_service/README.md).
+
+## Sonuçlar
+
+3 senaryo, 2 mod (sabit ve adaptif) ve 3 seed ile 18 koşu yapıldı. İki mod birebir aynı araçlarla karşılaştırıldı.
+
+![Senaryolara göre araç başına bekleme süresi](docs/rapor/sonuclar/figures/mean_waiting_s.png)
+
+| Araç başına bekleme (sn) | Sabit | Adaptif | İyileşme |
+|---|---|---|---|
+| Normal | 47,7 ± 1,6 | 30,4 ± 0,6 | %36,2 |
+| Ani yoğunluk | 104,9 ± 17,3 | 55,8 ± 29,5 | %46,8 |
+| Şerit kapanması | 94,4 ± 3,4 | 68,5 ± 3,1 | %27,4 |
+
+| Ortalama kuyruk (araç) | Sabit | Adaptif | İyileşme |
+|---|---|---|---|
+| Normal | 8,4 ± 0,2 | 5,9 ± 0,3 | %28,9 |
+| Ani yoğunluk | 12,1 ± 0,5 | 7,9 ± 0,7 | %34,5 |
+| Şerit kapanması | 10,9 ± 0,3 | 7,9 ± 0,4 | %27,4 |
+
+Değerler 3 seed'in ortalaması ± standart sapmasıdır, ilk 300 saniye (ısınma) dahil değildir. Ölçümden planın uygulanmasına kadar geçen süre (medyan) 7–10 saniyedir ve hiçbir koşuda veri kaybı olmadı.
+
+**Sonuçları okurken:**
+- Trafik miktarı gerçek sayım değil, varsayımdır. Yüzdeler Bağdat Caddesi için bir tahmin değil, iki yöntemin aynı koşullardaki farkıdır.
+- Normal trafikte sistem bir kez plan değiştirip `medium` planında kaldı. Buradaki kazanç daha uygun bir plandan gelir.
+- Şerit kapanmasında ana cadde kazanırken yan sokaklarda bekleme arttı.
+
+Bütün tablolar ve grafikler: [`docs/rapor/sonuclar/`](docs/rapor/sonuclar/).
 
 ## Mimari
 
@@ -34,7 +142,7 @@ flowchart LR
     C --> G
 ```
 
-Döngü: `sumo_runner` her simülasyon saniyesinde dört kavşağı ölçüp `traffic.raw`'a yazar. Spark bu ölçümleri kavşak başına 30 simülasyon saniyelik pencerelerde ortalayıp `traffic.metrics`'e yazar. `decision_service` pencerelere eşik kurallarını uygular, gerekirse `traffic.control`'e plan komutu yazar. `sumo_runner` komutu bir sonraki faz başında uygular ve `traffic.events`'e kaydeder. ClickHouse dört topic'i de Kafka'dan kendisi okur; Grafana panelleri ClickHouse'tan çizilir.
+Düz oklar kontrol döngüsünü ve uygulama kaydını, kesikli oklar veritabanına yapılan diğer kayıtları gösterir. ClickHouse dört topic'i de Kafka'dan kendisi okur; Grafana panelleri ClickHouse'tan çizilir.
 
 Analiz ve kontrol ayrı servislerdir: Spark yalnızca ölçer, plan kararı yalnızca `decision_service`'te verilir. Servisler birbirini doğrudan çağırmaz, yalnızca Kafka üzerinden haberleşir.
 
@@ -71,7 +179,7 @@ Hepsi 3 bölümlüdür (partition). Mesaj anahtarı kavşak kimliğidir (`tls_id
 
 Pencereler simülasyon zamanına göre hesaplanır, bu yüzden aynı seed aynı pencereleri verir. Her koşuda simülasyon zamanı 0'dan başladığı için Spark, olay zamanını koşunun başlangıç anı ile `sim_time`'dan üretir ve `SIM_SPEED`'e göre ölçekler. Bu sayede art arda yapılan koşuların verisi "geç geldi" diye atılmaz. Pencereler `append` modunda yayımlanır: her pencere kapanınca bir kez, yani `decision_service` aynı pencereyi iki kez görmez. Pencere, filigran (watermark) ve tetikleme süreleri `.env`'dedir (`WINDOW_SECONDS`, `WATERMARK_SECONDS`, `TRIGGER_SECONDS`).
 
-Spark, işlenen kayıt/saniye değerlerini `results/spark_progress.jsonl`'e yazar; Grafana'daki "İşlenen kayıt / saniye" paneli ve analiz betiği bu dosyayı kullanır.
+Spark, işlenen kayıt/saniye değerlerini `results/spark_progress.jsonl`'e yazar; analiz betiği bu dosyayı kullanır.
 
 ### ClickHouse tabloları
 
@@ -96,7 +204,7 @@ Veri kaynağı ve panel `grafana/provisioning/` altındaki dosyalardan kurulur; 
 | Işık planı zaman çizelgesi | Her kavşağın aktif planı (SABİT, DÜŞÜK, ORTA, YÜKSEK) |
 | Kontrol komutları, plan değişikliği | Verilen komutlar ve gerekçeleri |
 | Uçtan uca gecikme, gecikme ortancası | Ölçümden komutun uygulanmasına geçen süre |
-| İşlenen kayıt / saniye | Spark'ın hızı |
+| İşlenen kayıt / saniye | Kafka'dan geçip ClickHouse'a kaydedilen ham ölçüm sayısı |
 | Koşular | ClickHouse'taki bütün koşular |
 
 ## Kurulum
@@ -119,7 +227,27 @@ cd adaptive-traffic-signal-control
 cp .env.example .env
 ```
 
-Bütün ayarlar `.env` dosyasındadır; kodda sabit değer yoktur. Varsayılan değerlerle çalışır. Parolaları (`CLICKHOUSE_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`) değiştirmek istersen ilk çalıştırmadan önce değiştir, çünkü ClickHouse ve Grafana parolayı ilk açılışta kaydeder.
+Ayarlar `.env` ve `config/` dosyalarındadır; kodda sabit değer yoktur. Varsayılan değerlerle çalışır. Parolaları (`CLICKHOUSE_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`) değiştirmek istersen ilk çalıştırmadan önce değiştir, çünkü ClickHouse ve Grafana parolayı ilk açılışta kaydeder.
+
+### Python ortamı
+
+Yalnızca testler, analiz ve SUMO penceresi için gerekir.
+
+macOS ve Linux:
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+Windows (PowerShell):
+
+```
+py -3.12 -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+```
+
+Aşağıdaki komutlarda Windows'ta `.venv/bin/python` yerine `.venv\Scripts\python` yaz. `bash` ile başlayan komutları ve tek tırnak içeren ClickHouse sorgusunu Git Bash'te çalıştır.
 
 ## Çalıştırma
 
@@ -160,6 +288,25 @@ Her koşunun ClickHouse'taki mesaj sayısı (tam bir koşu 14 400 mesajdır):
 docker compose exec clickhouse sh -c 'clickhouse-client -u "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -d "$CLICKHOUSE_DB" -q "SELECT run_id, count() FROM raw GROUP BY run_id ORDER BY run_id"'
 ```
 
+### SUMO'da izleme
+
+Arabaları ve ışıkları haritada görmek için SUMO penceresi açılabilir. Bunun için bilgisayarda Python paketleri kurulu olmalıdır (bkz. [Python ortamı](#python-ortamı)).
+
+Sabit planla, Docker gerekmeden (Windows'ta Git Bash ile):
+
+```
+bash sumo/gui/izle.sh surge
+```
+
+Adaptif kontrolle:
+
+```
+docker compose up -d kafka kafka-init clickhouse grafana spark decision_service
+.venv/bin/python services/sumo_runner/runner.py --bootstrap localhost:29092 --scenario surge --mode adaptive --seed 2 --sim-speed 10 --run-id demo_1 --gui
+```
+
+Kavşaklardaki mavi yazı o an uygulanan plandır. Kırmızı araçlar duruyor, yeşil araçlar akıyor demektir. Her denemede yeni bir `--run-id` kullan. Ayrıntılar: [`sumo/gui/README.md`](sumo/gui/README.md).
+
 ### Tek bir koşu
 
 ```
@@ -190,12 +337,10 @@ Yarıda kalırsa aynı komut kaldığı yerden devam eder. Ayrıntılar: [`exper
 Koşular bittikten sonra, Docker açıkken:
 
 ```
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
 .venv/bin/python experiments/analyze.py
 ```
 
-Tablolar `results/tables.md` ve `results/summary.csv`'ye, grafikler `results/figures/` klasörüne yazılır. Windows'ta `.venv/bin/` yerine `.venv\Scripts\` kullanılır.
+Tablolar `results/tables.md` ve `results/summary.csv`'ye, grafikler `results/figures/` klasörüne yazılır.
 
 ### Testler
 
@@ -233,6 +378,7 @@ docker compose down -v       # ClickHouse, Kafka ve Grafana verilerini de siler
 | `spark` uzun süre `health: starting` | İlk açılışta paket indiriyor; 3 dakikaya kadar normal. Sürerse: `docker compose logs spark`. |
 | Port kullanımda (`port is already allocated`) | Portu kullanan programı kapat ya da `.env`'de `GRAFANA_PORT`, `CLICKHOUSE_HTTP_PORT` vb. değiştir. |
 | `EXPERIMENT_SCENARIOS is missing from .env` | `.env` eski. Eksik satırları ekle: `grep '^EXPERIMENT_' .env.example >> .env` |
+| `results/... already holds a finished run` ve `sumo_runner` hemen kapanıyor | Bu `RUN_ID` ile bir koşu zaten bitmiş. `.env`'de `RUN_ID`'yi değiştirip `docker compose up -d` ile yeniden başlat. |
 | Bir koşunun mesaj sayısı 14 400'den fazla | Aynı `RUN_ID` iki kez koşulmuş. `run_all.sh` yarım kalan koşuları kendisi temizler; elle koşulduysa bkz. [`experiments/run_all.md`](experiments/run_all.md). |
 | Adaptif modda komutların uygulanması geç | Gecikme, simülasyon saniyesi cinsinden `gerçek gecikme × SIM_SPEED` kadardır. Yavaş bir bilgisayarda `.env`'de `SIM_SPEED`'i düşür. |
 | macOS'ta koşu yarıda durdu | Bilgisayar uykuya geçmiş olabilir. `caffeinate -i bash experiments/run_all.sh` ile çalıştır ve kapağı kapatma. |
@@ -242,6 +388,7 @@ docker compose down -v       # ClickHouse, Kafka ve Grafana verilerini de siler
 | Klasör | İçerik |
 |---|---|
 | `sumo/` | SUMO ağı (OpenStreetMap'ten), sinyal programları, dedektörler ve senaryolar |
+| `sumo/gui/` | SUMO penceresinin görünümü |
 | `services/sumo_runner/` | Simülasyonu çalıştırır, ölçümleri Kafka'ya yazar, komutları uygular |
 | `services/spark_streaming/` | 30 sn'lik pencere ortalamaları |
 | `services/decision_service/` | Eşiklere göre plan seçimi |
@@ -249,7 +396,7 @@ docker compose down -v       # ClickHouse, Kafka ve Grafana verilerini de siler
 | `grafana/` | Veri kaynağı ve panolar |
 | `experiments/` | 18 koşuyu yapan betik ve analiz |
 | `scripts/` | Topic oluşturma, sürüm kontrolü, sahte veri üreticisi |
-| `docs/` | Sürümler ve rapor bölümleri |
+| `docs/` | Sürümler, rapor bölümleri, sonuç tabloları ve görseller |
 | `results/` | Koşuların çıktıları (git'e girmez) |
 
 ## Harita ve veri kaynağı
