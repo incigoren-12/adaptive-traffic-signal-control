@@ -167,9 +167,15 @@ services:
   # Another run:  docker compose run --rm -e SCENARIO=surge -e RUN_ID=surge_adaptive_s1 sumo_runner
   sumo_runner:
     build: ./services/sumo_runner
+    # Starts only when the loop is ready: otherwise the first windows reach decision_service
+    # late (Spark is still starting) and the first plan change comes later than in run_all.sh
     depends_on:
       kafka-init:
         condition: service_completed_successfully
+      spark:
+        condition: service_healthy
+      decision_service:
+        condition: service_started
     env_file: .env
     volumes:
       - ./sumo:/app/sumo:ro
