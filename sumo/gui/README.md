@@ -22,7 +22,16 @@ Yeşil ▶ ile başlat. Hızı üstteki **Delay** kutusundan ayarla.
 
 ## Adaptif kontrolle izlemek
 
-Önce döngüyü Docker'da başlat, sonra koşuyu kendi bilgisayarında `--gui` ile aç:
+En kısa yol, depo kökünden (Docker açık olmalı):
+
+```
+bash demo.sh                 # surge, adaptif
+bash demo.sh lane_closure    # başka bir senaryo
+bash demo.sh surge fixed     # karşılaştırma için sabit plan
+bash demo.sh stop            # konteynerleri durdurur
+```
+
+`demo.sh` döngüyü başlatır, Spark'ın hazır olmasını bekler, Grafana'yı tarayıcıda açar ve koşuyu her seferinde yeni bir adla başlatır. Aynısını elle yapmak için önce döngüyü Docker'da başlat, sonra koşuyu kendi bilgisayarında `--gui` ile aç:
 
 ```
 docker compose up -d kafka kafka-init clickhouse grafana spark decision_service
