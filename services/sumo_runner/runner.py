@@ -18,6 +18,7 @@ import os
 import shutil
 import time
 import uuid
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import traci
@@ -113,9 +114,15 @@ class Junction:
 
 # ---------------------------------------------------------------- run
 
-# The scenario's own additional files plus the sumo-gui extras; the same list as sumo/gui/izle.sh
-GUI_ADDITIONALS = ["network/tls_programs.add.xml", "network/detectors.add.xml",
-                   "gui/background.add.xml", "gui/labels.add.xml"]
+# Drawn on top of the scenario in sumo-gui only (see sumo/gui); the same files as sumo/gui/izle.sh
+GUI_EXTRAS = ["gui/background.add.xml", "gui/labels.add.xml"]
+
+
+def scenario_additionals(sumocfg):
+    """The additional files a .sumocfg loads, as paths. -a on the command line replaces them,
+    so they are passed again with the GUI extras (lane_closure's closure is one of them)."""
+    value = ET.parse(sumocfg).find("input/additional-files").get("value")
+    return [str((Path(sumocfg).parent / f.strip()).resolve()) for f in value.split(",") if f.strip()]
 
 
 def sumo_binary(name):
@@ -152,7 +159,7 @@ class Runner:
             cmd += ["--end", str(end)]
         if gui:
             # Buildings, junction names and the running plan, only on screen (see sumo/gui)
-            shown = ",".join(str(ROOT / "sumo" / f) for f in GUI_ADDITIONALS)
+            shown = ",".join(scenario_additionals(sumocfg) + [str(ROOT / "sumo" / f) for f in GUI_EXTRAS])
             cmd += ["--start", "--quit-on-end", "-a", shown,
                     "--gui-settings-file", str(ROOT / "sumo" / "gui" / "sunum.view.xml")]
         traci.start(cmd)

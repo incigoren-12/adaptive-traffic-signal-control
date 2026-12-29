@@ -130,3 +130,12 @@ def test_sim_speed_must_match_spark(tmp_path, monkeypatch, sim_speed, env_speed)
     monkeypatch.setattr(runner, "ROOT", tmp_path)
     with pytest.raises(SystemExit, match="SIM_SPEED"):
         runner.check_run("new_run", sim_speed, env_speed)
+
+
+def test_gui_keeps_the_scenarios_own_additional_files():
+    # -a replaces the .sumocfg's list; without this lane_closure would run without its closure
+    files = [Path(f).name for f in runner.scenario_additionals(
+        runner.ROOT / "sumo" / "scenarios" / "lane_closure" / "lane_closure.sumocfg")]
+    assert files == ["tls_programs.add.xml", "detectors.add.xml", "lane_closure.add.xml"]
+    assert all(Path(f).exists() for f in runner.scenario_additionals(
+        runner.ROOT / "sumo" / "scenarios" / "surge" / "surge.sumocfg"))

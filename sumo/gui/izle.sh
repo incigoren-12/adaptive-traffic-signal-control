@@ -13,6 +13,16 @@ GUI=.venv/bin/sumo-gui
 [ -x "$GUI" ] || GUI=.venv/Scripts/sumo-gui.exe   # Windows
 [ -x "$GUI" ] || GUI=sumo-gui
 
-exec "$GUI" -c "sumo/scenarios/$SCENARIO/$SCENARIO.sumocfg" \
-  -a sumo/network/tls_programs.add.xml,sumo/network/detectors.add.xml,sumo/gui/background.add.xml,sumo/gui/labels.add.xml \
+DIR="sumo/scenarios/$SCENARIO"
+CFG="$DIR/$SCENARIO.sumocfg"
+[ -f "$CFG" ] || { echo "scenario not found: $CFG (normal, surge or lane_closure)"; exit 1; }
+
+# -a replaces the scenario's additional files, so they are passed again (lane_closure's closure
+# is one of them), followed by the buildings and junction names
+ADD=""
+IFS=, read -ra FILES <<< "$(sed -n 's/.*<additional-files value="\([^"]*\)".*/\1/p' "$CFG")"
+for f in "${FILES[@]}"; do ADD="$ADD$DIR/$f,"; done
+ADD="${ADD}sumo/gui/background.add.xml,sumo/gui/labels.add.xml"
+
+exec "$GUI" -c "$CFG" -a "$ADD" \
   --gui-settings-file sumo/gui/sunum.view.xml --delay 50 "${@:2}"
