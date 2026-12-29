@@ -136,9 +136,9 @@ flowchart LR
     S -- traffic.metrics --> D
     D -- traffic.control --> R
     R -- traffic.events --> C
-    R -. traffic.raw .-> C
-    S -. traffic.metrics .-> C
-    D -. traffic.control .-> C
+    R -.->|traffic.raw| C
+    S -.->|traffic.metrics| C
+    D -.->|traffic.control| C
     C --> G
 ```
 

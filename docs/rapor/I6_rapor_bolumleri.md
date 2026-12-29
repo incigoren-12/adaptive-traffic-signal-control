@@ -14,9 +14,9 @@ flowchart LR
     S -- traffic.metrics --> D[decision_service<br/>eşik kuralları]
     D -- traffic.control --> R
     R -- traffic.events --> C[(ClickHouse)]
-    R -. traffic.raw .-> C
-    S -. traffic.metrics .-> C
-    D -. traffic.control .-> C
+    R -.->|traffic.raw| C
+    S -.->|traffic.metrics| C
+    D -.->|traffic.control| C
     C --> G[Grafana]
 ```
 
